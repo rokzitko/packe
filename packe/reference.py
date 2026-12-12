@@ -1,0 +1,167 @@
+"""Reproduce the reference from the problem specification, independently of solver archives."""
+
+import platform
+from dataclasses import dataclass
+from hashlib import sha256
+from math import isfinite, ulp
+from pathlib import Path
+
+import h5py
+import mpmath
+import numpy as np
+import yaml
+from mpmath import mp
+
+from . import siam
+
+PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
+PRECISIONS = (40, 80)
+PRECISION_LIMIT = 1e-30
+FORMAT = "packe/1"
+SOLVER_ATOL = 1e-12
+GRID_ATOL = 1e-13
+
+
+@dataclass(frozen=True)
+class Problem:
+    directory: Path
+    revision: int
+    title: str
+    specification: str
+    model: siam.Star
+
+    @property
+    def id(self):
+        return self.directory.name
+
+    @property
+    def digest(self):
+        return sha256(self.specification.encode()).hexdigest()
+
+
+def load_problem(directory):
+    text = (directory / "problem.yaml").read_text(encoding="utf-8")
+    # BaseLoader preserves the decimal literals, including the field and temperature.
+    spec = yaml.load(text, Loader=yaml.BaseLoader)
+    if spec["id"] != directory.name or int(spec["revision"]) < 1:
+        raise ValueError(f"{directory}: invalid problem identifier or revision")
+    if spec["model"] != "siam-star-2/v1" or spec["energy_unit"] != "E_star":
+        raise ValueError("Unsupported model or energy unit")
+    p = spec["parameters"]
+    if set(p) != {"epsilon_d", "U", "h", "E", "V", "beta", "n_iw"}:
+        raise ValueError("Unexpected or missing SIAM parameters")
+    if not isinstance(p["E"], list) or not isinstance(p["V"], list):
+        raise TypeError("E and V must be arrays")
+    model = siam.Star(
+        p["epsilon_d"], p["U"], p["h"], tuple(p["E"]), tuple(p["V"]), p["beta"], int(p["n_iw"])
+    )
+    return Problem(directory, int(spec["revision"]), spec["title"], text, model)
+
+
+def _unit(key):
+    if key in ("levels/energy", "thermo/E", "thermo/F") or key.endswith("/omega"):
+        return "E_star"
+    if key in ("green/up", "green/down"):
+        return "1/E_star"
+    return "1"
+
+
+def _evaluate(model):
+    """Estimate precision sensitivity before rounding, then require identical binary64 results."""
+    low, high = (siam.solve(model, d) for d in PRECISIONS)
+    values, changes = {}, {}
+    with mp.workdps(PRECISIONS[1]):
+        for key, raw in high.items():
+            if key in ("green/index", "levels/N_up", "levels/N_down"):
+                dtype = np.int32
+            elif key in ("green/up", "green/down"):
+                dtype = np.complex128
+            else:
+                dtype = np.float64
+            value = np.asarray(raw, dtype=dtype)
+            delta = np.asarray(raw, dtype=object) - np.asarray(low[key], dtype=object)
+            change = float(np.max(np.abs(delta)))
+            if not np.all(np.isfinite(value)) or not change <= PRECISION_LIMIT:
+                raise ValueError(f"{key}: insufficient precision (change {change:.3g})")
+            if not np.array_equal(value, np.asarray(low[key], dtype=dtype)):
+                raise ValueError(f"{key}: rounding depends on working precision")
+            values[key], changes[key] = value, change
+    return values, changes
+
+
+def _estimate(value):
+    if value.dtype.kind == "i":
+        return 0.0
+    # One ULP at the largest magnitude covers rounding of both complex components.
+    return ulp(float(np.max(np.abs(value)))) + PRECISION_LIMIT
+
+
+def _identity(problem):
+    return {
+        "format": FORMAT,
+        "id": problem.id,
+        "revision": problem.revision,
+        "problem_yaml": problem.specification,
+        "problem_sha256": problem.digest,
+        "method": "full ED (star basis)",
+        "decimal_digits": PRECISIONS,
+    }
+
+
+def generate(problem, destination):
+    values, changes = _evaluate(problem.model)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with h5py.File(destination, "x") as archive:
+        archive.attrs.update(_identity(problem))
+        archive.attrs["solver_sha256"] = sha256(Path(siam.__file__).read_bytes()).hexdigest()
+        archive.attrs["python"] = platform.python_version()
+        archive.attrs["numpy"] = np.__version__
+        archive.attrs["h5py"] = h5py.__version__
+        archive.attrs["mpmath"] = mpmath.__version__
+        archive.attrs["mpmath_backend"] = mpmath.libmp.BACKEND
+        for key, value in values.items():
+            dataset = archive.create_dataset(key, data=value, track_times=False)
+            dataset.attrs["unit"] = _unit(key)
+            dataset.attrs["precision_change"] = changes[key]
+            dataset.attrs["estimated_abs_error"] = _estimate(value)
+
+
+def verify(problem, path):
+    """Check every stored datum, type, axis and estimate against a fresh calculation."""
+    with h5py.File(path, "r") as archive:
+        for field, expected in _identity(problem).items():
+            if not np.array_equal(archive.attrs[field], expected):
+                raise ValueError(f"{path}: inconsistent {field}")
+        for field in ("solver_sha256", "python", "numpy", "h5py", "mpmath", "mpmath_backend"):
+            if not archive.attrs[field]:
+                raise ValueError(f"{path}: missing provenance: {field}")
+        calculated, _ = _evaluate(problem.model)
+        keys = set()
+        archive.visititems(lambda k, obj: keys.add(k) if isinstance(obj, h5py.Dataset) else None)
+        if keys != set(calculated):
+            raise ValueError(f"{path}: missing or extra datasets: {keys ^ set(calculated)}")
+        for key, value in calculated.items():
+            ds = archive[key]
+            if ds.dtype != value.dtype or not np.array_equal(ds[()], value):
+                raise ValueError(f"{path}: {key} differs from the recomputed reference")
+            if ds.attrs["unit"] != _unit(key) or ds.attrs["estimated_abs_error"] != _estimate(value):
+                raise ValueError(f"{path}: {key} has inconsistent units or error estimate")
+            if not 0 <= ds.attrs["precision_change"] <= PRECISION_LIMIT:
+                raise ValueError(f"{path}: {key} failed the precision check")
+    return calculated
+
+
+def max_error(label, actual, expected, tolerance=None):
+    """Require a complete comparison on the same grid; never broadcast or ignore NaNs."""
+    actual, expected = np.asarray(actual), np.asarray(expected)
+    if not expected.size or actual.shape != expected.shape:
+        raise ValueError(f"{label}: expected {expected.shape}, got {actual.shape}")
+    errors = np.abs(actual - expected)
+    worst = float(errors.max())
+    if not isfinite(worst):
+        raise ValueError(f"{label}: nonfinite value")
+    if tolerance is not None and worst > tolerance:
+        raise ValueError(
+            f"{label}: max absolute error {worst:.6g} exceeds {tolerance:g} at flat index {errors.argmax()}"
+        )
+    return worst

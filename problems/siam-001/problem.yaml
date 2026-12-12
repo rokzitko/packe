@@ -1,0 +1,25 @@
+id: siam-001
+revision: 1
+title: Anderson impurity in a local field with two discrete bath levels
+model: siam-star-2/v1
+energy_unit: E_star
+
+# Grand-canonical generator, with all energies relative to the chemical potential.
+# The field multiplies -(n_up - n_down), not -S_z.
+parameters:
+  epsilon_d: -2
+  U: 5
+  h: 0.2
+  E: [0, 4]
+  V: [2, 5]
+  beta: 5
+  n_iw: 50  # positive fermionic frequencies; store indices -50 through 49
+
+source:
+  repository: TRIQS/benchmarks
+  commit: e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f
+  directory: SIAM_Discrete_Bath
+  sha256:
+    atomdiag: 7836fe764a7f55924124579f729c5f97cbdb94ec91c5b10eaa10e1a07b9fb71f
+    pyed: 8fb1d18cced1c2b92e0e733a99d75aa687d1e68c56ecd1e3db4efcf7adb6eeba
+    pomerol: 569295bc11c626f0507d1edc69e81e7c4930f68580eeb326937be859cdffab20

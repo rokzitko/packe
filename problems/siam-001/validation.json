@@ -1,0 +1,79 @@
+{
+  "id": "siam-001",
+  "revision": 1,
+  "problem_sha256": "6a16157bdfef506aef53562a9dd93f2f1e4e1708e77d0abd255bdf280ab40a96",
+  "reference_sha256": "4aae2695d27baad43626b6b930e963b3e2f40862edb7125d98c787b00edb244b",
+  "datasets_reproduced": 19,
+  "solver_atol": 1e-12,
+  "grid_atol": 1e-13,
+  "nrg": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "input_sha256": {
+      "param": "6fda6ea4fc534cec21c956336c6b14591f9696a92560ea52882136883da18274",
+      "theta.dat": "368e786b7eb18a4ed40cacd2712adba0c9c21a37be0907c0fc007f69d4bcc7d5",
+      "xi.dat": "dad2ff223b751ffbf9496bb6a9d98e6ce8984f6646924a7cd6746770a206e024",
+      "zeta.dat": "eeed8439f484eed6904d1e5bd36302651afd5790d569739e43a48406568e7d1e"
+    },
+    "states": 64,
+    "energy_offset_added": 4.0,
+    "frequencies_per_spin": 50,
+    "max_abs_error": {
+      "levels/energy": 1.7763568394002505e-14,
+      "thermo/E": 0.0,
+      "thermo/F": 1.7763568394002505e-15,
+      "thermo/S": 4.551914400963142e-15,
+      "thermo/C": 2.55351295663786e-15,
+      "local/n_up": 3.3306690738754696e-16,
+      "local/n_down": 2.220446049250313e-16,
+      "local/n_d": 6.661338147750939e-16,
+      "local/double": 5.551115123125783e-17,
+      "green/up": 2.5133742693021536e-16,
+      "green/down": 2.220446049250313e-16
+    }
+  },
+  "triqs": {
+    "commit": "e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f",
+    "frequencies_per_spin": 100,
+    "solvers": {
+      "atomdiag": {
+        "max_abs_error": {
+          "green/up": 3.546311116759026e-16,
+          "green/down": 6.938893903907228e-17
+        },
+        "within_tolerance": true
+      },
+      "pyed": {
+        "max_abs_error": {
+          "green/up": 5.691585162728684e-16,
+          "green/down": 3.356589068483857e-16
+        },
+        "within_tolerance": true
+      },
+      "pomerol": {
+        "max_abs_error": {
+          "green/up": 5.009283865827897e-09,
+          "green/down": 8.102704207558604e-09
+        },
+        "within_tolerance": false,
+        "cutoff_diagnostic": {
+          "up": {
+            "coefficient_cutoff": 1e-08,
+            "retained": 47,
+            "omitted_weight": 2.2578049191454723e-08,
+            "max_abs_error": 3.598202891881334e-16
+          },
+          "down": {
+            "coefficient_cutoff": 1e-08,
+            "retained": 47,
+            "omitted_weight": 2.7570526538584272e-08,
+            "max_abs_error": 1.9869968258640557e-16
+          }
+        }
+      }
+    }
+  }
+}
