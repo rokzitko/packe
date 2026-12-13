@@ -27,6 +27,37 @@ def exact(ratio, digits):
         return mp.fsum(terms) / (2 * mp.pi), 2 * mp.pi * mp.fsum(terms[::2]) / 3
 
 
+def _check_sensitivity(data, key):
+    x = data[key]
+    u = data[f"convergence/twist/{key}"] + sum(
+        abs(data[f"convergence/{series}/{key}"] - x) for series in ("coarser", "fewer")
+    )
+    # Generation scales the sum, whereas here we subtract scaled means.
+    name = f"uncertainty/{key}"
+    max_error(name, data[name], u, 4 * np.spacing(x.max()))
+
+
+def _check_scaled_curves(data, archive, key):
+    # Dividing a host subtraction by T/Gamma amplifies LAPACK roundoff.
+    # Check each curve against the native reduction before propagating
+    # differences and extrapolating from the archived binary64 values.
+    for prefix in (
+        "",
+        "convergence/coarser/",
+        "convergence/fewer/",
+        "convergence/twist/",
+        "uncertainty/",
+    ):
+        name = prefix + key
+        if name not in archive or archive[name].dtype != np.float64:
+            raise ValueError(f"{name}: expected a binary64 curve")
+        curve = archive[name][()]
+        if prefix != "uncertainty/":
+            max_error(name, curve, data[name], 1e-12)
+        data[name] = curve
+    _check_sensitivity(data, key)
+
+
 @dataclass(frozen=True)
 class Band(Chain):
     gamma: str
@@ -91,7 +122,7 @@ class WideBand(Chain):
     def unit(self, key):
         return "D" if key.endswith("/Gamma") else super().unit(key)
 
-    def evaluate(self, native):
+    def evaluate(self, native, *, archive=None):
         ratios = 10.0 ** (-0.5 * np.asarray(self.temperature_indices))
         results, reports = [], []
         used = set()
@@ -119,6 +150,9 @@ class WideBand(Chain):
                     data[key.removesuffix(old) + new] = np.stack([r[key] for r in results])
             data[f"bethe/{new}"] = np.float64(target)
             data[f"uncertainty/bethe/{new}"] = np.spacing(float(target)) + 1e-30
+            _check_sensitivity(data, f"thermo/{new}")
+            if archive is not None:
+                _check_scaled_curves(data, archive, f"thermo/{new}")
             x = data[f"thermo/{new}"]
             errors = x[:, -1] / float(target) - 1
             # Adjacent squared temperatures and widths each differ by ten.

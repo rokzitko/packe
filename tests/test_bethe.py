@@ -1,10 +1,11 @@
+import json
 import unittest
 
 import h5py
 import numpy as np
 from mpmath import mp
 
-from packe import bethe, sweep
+from packe import bethe, evaluation, sweep
 from packe.reference import PROBLEMS, load_problem
 
 
@@ -22,7 +23,9 @@ class WideBand(unittest.TestCase):
 
     def test_overlap_with_fixed_band_and_wilson_ratio(self):
         p = load_problem(PROBLEMS / "siam-008")
-        d, _, _ = sweep.verify(p, p.directory / "reference.h5")
+        d, study, _ = sweep.verify(p, p.directory / "reference.h5")
+        saved = json.loads((p.directory / "validation.json").read_text())
+        evaluation.check_report(p.id, saved["study"], study)
         ratio = 4 * np.pi**2 / 3 * d["bethe/Gamma_chi"] / d["bethe/Gamma_S_over_T"]
         self.assertTrue(1.99 < ratio < 2)
         with h5py.File(PROBLEMS / "siam-002" / "reference.h5") as h:

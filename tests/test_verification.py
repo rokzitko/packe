@@ -16,8 +16,12 @@ from packe.reference import PROBLEMS, SOLVER_ATOL, load_problem, verify
 
 
 class SweepVerification(unittest.TestCase):
-    def test_subpicounit_changes_to_resolution_and_exact_limits(self):
-        for name, key, index in (("kondo-005", "resolved/eta", 0), ("siam-008", "bethe/Gamma_chi", ())):
+    def test_subpicounit_changes_to_resolution_exact_limits_and_sensitivity(self):
+        for name, key, index in (
+            ("kondo-005", "resolved/eta", 0),
+            ("siam-008", "bethe/Gamma_chi", ()),
+            ("siam-008", "uncertainty/thermo/Gamma_S_over_T", (0, 3)),
+        ):
             with self.subTest(key=key), tempfile.TemporaryDirectory() as work:
                 problem = load_problem(PROBLEMS / name)
                 path = shutil.copy(problem.directory / "reference.h5", work)

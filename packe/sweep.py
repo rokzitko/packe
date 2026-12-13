@@ -11,6 +11,7 @@ import h5py
 import numpy as np
 
 from . import continuum, nrg
+from .bethe import WideBand
 from .reference import FORMAT, max_error
 
 GRIDS = {
@@ -105,10 +106,13 @@ def _metadata(model, key, values):
     return attrs
 
 
-def _evaluate(model, native):
+def _evaluate(model, native, *, archive=None):
     if not all(v.size and np.isfinite(v).all() for v in native.values()):
         raise ValueError("Empty or nonfinite NRG data")
-    values, report = model.evaluate(native)
+    if isinstance(model, WideBand):
+        values, report = model.evaluate(native, archive=archive)
+    else:
+        values, report = model.evaluate(native)
     for key, v in values.items():
         if not np.isfinite(v).all() or (key.startswith("uncertainty/") and np.min(v) < 0):
             raise ValueError(f"{key}: invalid estimate")
@@ -154,7 +158,7 @@ def verify(problem, path):
         native = {k: archive[k][()] for k in keys if k.startswith("native/")}
         if continuum._digest(native) != archive.attrs["native_sha256"]:
             raise ValueError("NRG evidence digest mismatch")
-        values, report = _evaluate(model, native)
+        values, report = _evaluate(model, native, archive=archive)
         if keys != native.keys() | values.keys():
             raise ValueError("Unexpected or missing datasets")
         for key in keys:

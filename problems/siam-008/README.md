@@ -68,5 +68,12 @@ $T/\Gamma=10^{-j/2}$ for $j=4,5,6,7$. `bethe` gives the exact limits.
 The $2\times2$ arrays under `diagnostics` use the two adjacent band pairs
 as rows and the temperature pairs $(5,6),(6,7)$ as columns.
 
+Dividing the host-subtracted entropy by $T/\Gamma$ amplifies roundoff
+in the free-chain trace. Verification compares the primary mean, both
+alternate means and the twist spread separately with the native reduction
+to absolute tolerance $10^{-12}$. It checks the sensitivity sum in both
+sets of curves to four ulps of the largest primary value, then repeats
+the extrapolation from the verified archived curves.
+
 For `python -m packe compare siam-008 table.dat --atol 1e-8`, supply
 `Gamma T_over_Gamma Gamma_chi Gamma_S_over_T` in row-major order.
