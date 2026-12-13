@@ -19,7 +19,7 @@ estimates and executable checks. The model definition is independent of the solv
 | [ssh-001](problems/ssh-001/) | 1 | Resonant level coupled to a dimerized chain | Boundary modes, impurity thermodynamics and local spin response, checked by open-chain ED and NRG Ljubljana |
 | [soc-001](problems/soc-001/) | 1 | Spin-mixing dimer with complex hopping, two bath orbitals | Matrix Green function, self-energy and circulating current, checked by ED, NRG Ljubljana and TRIQS archives |
 | [rlm-001](problems/rlm-001/) | 1 | Resonant level, finite flat band | Exact continuum Green function and spin spectrum, with NRG spectral calibration |
-| [siam-003](problems/siam-003/) | 1 | Symmetric Anderson impurity of `siam-002` | FDM-NRG single-particle and spin spectra, static local response and finite-resolution self-energy |
+| [siam-003](problems/siam-003/) | 2 | Symmetric Anderson impurity of `siam-002` | Direct and Dyson spectra, static local response and real-axis and finite-resolution self-energies |
 | [kondo-002](problems/kondo-002/) | 1 | Overscreened impurity of `kondo-001` | Electron and T-matrix spectra, thermal scattering and the half-unitary limit |
 | [kondo-003](problems/kondo-003/) | 1 | Exactly screened spin 1/2 | Single-channel thermodynamics, FDM spectra and thermal scattering |
 | [kondo-004](problems/kondo-004/) | 1 | Underscreened spin 1 | Residual spin, logarithmic approach to unitary scattering |

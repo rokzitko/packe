@@ -1,8 +1,8 @@
 {
   "id": "siam-003",
-  "revision": 1,
-  "problem_sha256": "920b7598917558c68921917facdf8ba6ecbdea8b4929fff17eb7596254c2e2eb",
-  "reference_sha256": "9e6648444b0e9d28d0e30bb19b8a712f1955341dc919dcc5c6774f5ff03e76ee",
+  "revision": 2,
+  "problem_sha256": "51d4794490017e35462552af1f0df6e3fcccb4d0bec2bf933d8e37f94cbed5f2",
+  "reference_sha256": "d366bca51dcf0ac0eb1e96c98abb0c6380216bd70a7ee6ce5e6730df8f349c02",
   "nrg": {
     "inputs_sha256": "8c6601c5dd673cf83f9bf550d91486d374195694baf43d7edcca9e69e5a7cbbf",
     "platform": "Darwin arm64",
@@ -79,9 +79,16 @@
     "max_estimated_abs_error": {
       "spectral/A": 1.5128664663677212,
       "spin/B": 6.042066147493756,
+      "spectral/A_dyson": 1.0906339610535625,
+      "spectral/Sigma": 0.008228345536549636,
       "resolved/G": 3.243601905206978,
       "resolved/Sigma": 0.003248929003973057,
       "spin/chi_static": 4.6026897077048545
+    },
+    "rim": {
+      "hermite_nodes": 96,
+      "contour_shift": 1.5,
+      "max_order_shift": 0.01096505298238526
     },
     "max_dyson_residual": 1.5247472001860678,
     "max_sigma_residual": 0.0019222969196432984
@@ -96,10 +103,13 @@
     "max_abs_error": {
       "spectral/A": 0.0,
       "spin/B": 0.0,
+      "spectral/A_dyson": 0.0,
+      "spectral/Sigma": 0.0,
       "resolved/G": 0.0,
       "resolved/Sigma": 0.0,
       "spin/chi_static": 0.0
     },
-    "atol": 1e-08
+    "atol": 1e-08,
+    "reused_runs": true
   }
 }

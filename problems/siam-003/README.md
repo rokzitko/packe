@@ -1,6 +1,6 @@
 # siam-003 · Single-particle dynamics and local spin response
 
-Revision 1 · Candidate for review · [Parameters](problem.yaml) · [Data](reference.h5) · [Verification](validation.json)
+Revision 2 · Candidate for review · [Parameters](problem.yaml) · [Data](reference.h5) · [Verification](validation.json)
 
 The symmetric Anderson impurity of [siam-002](../siam-002/) has a narrow
 Kondo resonance and much broader charge excitations. We give **real-axis**
@@ -64,6 +64,40 @@ limit of one. The largest sampled $B$ occurs at $5\times10^{-4}D$.
 The uncertainty around the Hubbard satellite is large: at $\omega=0.05D$
 it is about 25% of the central spectral density. The grid does not determine
 a precise peak position.
+
+## Real-axis Dyson estimate
+
+Revision 2 adds a second estimate of the per-spin density and a real-axis
+self-energy. It uses the same native spectra as revision 1. Evaluate the
+[improved estimator](https://doi.org/10.1103/PhysRevB.105.245132) below
+on each twist, using retarded transforms of the **broadened** densities
+of $G,F,I$. Invert Dyson's equation with the exact continuum hybridization
+before averaging. This removes the direct broadening of the noninteracting
+bath in the final inversion. At $U=0$ the inversion gives the exact
+continuum result by construction, so that limit cannot calibrate its
+error at $U>0$.
+
+| $\omega/D$ | $DA_{\rm Dyson}$ | $u(DA_{\rm Dyson})$ | $\Sigma^R/D$ | $u(\Sigma^R/D)$ |
+|---:|---:|---:|---:|---:|
+| 0.001 | 14.30 | 0.89 | $0.04045-0.00467i$ | 0.00098 |
+| 0.04 | 5.87 | 0.30 | $0.08237-0.04306i$ | 0.00601 |
+| 0.05 | 6.66 | 0.59 | $0.08353-0.03157i$ | 0.00608 |
+| 0.06 | 5.70 | 0.53 | $0.08223-0.02356i$ | 0.00536 |
+| 0.1 | 0.994 | 0.039 | $0.07336-0.00919i$ | 0.00188 |
+
+At $0.05D$ the relative sensitivity drops from 25% to 8.8%. The
+improvement is not uniform: near $0.002D$ the direct estimate is more
+stable. The two estimates share the same bins. Agreement is a consistency
+check rather than independent evidence of accuracy. Near zero frequency
+the imaginary self-energy is smaller than the complex uncertainty.
+
+For each bin substitute $x=e\exp(\alpha t+\alpha^2/4)$ in the Cauchy
+transform of $K_\alpha(x,e)$. Its measure becomes
+$e^{-t^2}dt/\sqrt{\pi}$. Integrate $(\omega\mp x)^{-1}$ on the line
+$t=s-1.5i$ by 96-point Gauss–Hermite quadrature in $s$. This passes below
+the positive-energy pole for the retarded prescription. Verify the imaginary
+part against $-\pi K_\alpha(\omega,e)$ on the positive branch and zero on
+the negative branch.
 
 ## Self-energy and resolution
 
@@ -151,8 +185,11 @@ s(Q)=|\bar Q_{\mathrm{coarser}}-\bar Q|+|\bar Q_{\mathrm{fewer}}-\bar Q|+d_z
 +\max_{\alpha=0.14,0.28}|\bar Q_\alpha-\bar Q|.
 $$
 
-Only $A,B$ use the width term. For them we report $u=2s$ following the
-[free calibration](../rlm-001/#nrg-ljubljana-calibration). For the static
+All real-axis estimates use the width term. For $A,B$ report $u=2s$
+following the [free calibration](../rlm-001/#nrg-ljubljana-calibration).
+We retain the factor two as a sensitivity convention for $\Sigma^R$ and
+$A_{\rm Dyson}$; for the latter also add the absolute change from
+performing the Dyson inversion after the twist average. For the static
 response $u=s$. For $G,\Sigma$ add to $s$ the discrepancy with the
 continuum Dyson equation evaluated using the other twist-averaged quantity.
 The largest discrepancies are 1.525 in $DG$ and 0.00192 in $\Sigma/D$.
@@ -165,6 +202,8 @@ no confidence level; a common bias can survive the tests.
 | HDF5 path | Contents |
 |---|---|
 | `spectral/omega`, `spectral/A`, `spin/B` | 19 positive frequencies, per-spin and spin densities |
+| `spectral/A_dyson`, `spectral/Sigma` | Real-rim Dyson estimate and retarded self-energy |
+| `diagnostics/A_from_mean_Sigma` | Density from the mean real-rim self-energy |
 | `resolved/eta`, `resolved/G`, `resolved/Sigma` | Resolution and complex response functions |
 | `spin/chi_static` | Static local susceptibility at the spectral temperature |
 | `uncertainty/<path>` | Estimated absolute error of each response |
@@ -199,12 +238,15 @@ python -m packe verify siam-003 --reference runs/siam-003.h5
 
 Replay checks each of the eight primary twists at absolute tolerance
 $10^{-8}$ before averaging. Generation runs all 24 calculations. To reuse
-a complete sweep, add `--from-runs` with its printed directory.
+a complete sweep, add `--from-runs` with its printed directory. The saved
+revision 2 check reuses the independent primary replay from revision 1
+via `verify --nrg --from-runs`, including the two new observables.
 
 ## Comparing another solver
 
-Use increasing $\omega/D$ on all 19 points. Supply `omega A [B]` on the
-real rim or `omega eta ReG ImG [ReSigma ImSigma]` at the specified
+Use increasing $\omega/D$ on all 19 points. Supply `omega A [B]` or
+`omega A A_dyson ReSigma ImSigma` on the real rim, or
+`omega eta ReG ImG [ReSigma ImSigma]` at the specified
 resolution, in the units of the tables. The grid and resolution tolerances
 are relative, $10^{-13}$. `--atol` applies to the real or complex values.
 

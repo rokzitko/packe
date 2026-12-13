@@ -21,6 +21,15 @@ FREE, SIAM, KONDO = (load_problem(PROBLEMS / name) for name in ("rlm-001", "siam
 
 
 class PhysicalLimits(unittest.TestCase):
+    def test_retarded_log_gaussian_principal_value(self):
+        # At the geometric center x=w the t and -t integrands sum to 1/w.
+        alpha = 0.2
+        w = np.exp(alpha**2 / 4)
+        even, odd = spectra._rim_kernel((w,), alpha)
+        branch = ((even + odd) / 2)[0, -spectra.LOG_MIN]
+        self.assertAlmostEqual(w * branch.real, 0.5, places=12)
+        self.assertAlmostEqual(w * branch.imag, -np.sqrt(np.pi) / alpha, places=12)
+
     def test_matched_hamiltonians(self):
         si = load_problem(PROBLEMS / "siam-002").model
         self.assertEqual((SIAM.model.band.Gamma, SIAM.model.band.U), (si.Gamma, si.U))
@@ -139,6 +148,16 @@ class InteractingSpectra(unittest.TestCase):
         self.assertTrue(450 < a["spin/chi_static"] < 550)
         self.assertTrue(np.all(a["spin/B"] > 0))
 
+    def test_real_axis_dyson_reconstruction(self):
+        a = self.siam
+        self.assertTrue(np.all(a["spectral/Sigma"].imag < 0))
+        w = a["spectral/omega"]
+        bath = 0.01 * (np.log((1 + w) / (1 - w)) / np.pi - 1j)
+        g = 1 / (w + 0.05 - bath - a["spectral/Sigma"])
+        np.testing.assert_allclose(-g.imag / np.pi, a["diagnostics/A_from_mean_Sigma"], rtol=1e-13)
+        i = np.searchsorted(w, 0.05)
+        self.assertLess(a["uncertainty/spectral/A_dyson"][i], a["uncertainty/spectral/A"][i] / 2)
+
     def test_half_unitary_scattering_and_leading_correction(self):
         d = self.kondo
         x, y = d["transport/X"], d["transport/Y"]
@@ -175,9 +194,11 @@ class InteractingSpectra(unittest.TestCase):
         a, k = self.siam, self.kondo
         w, eta = a["spectral/omega"], a["resolved/eta"]
         g, sigma = a["resolved/G"], a["resolved/Sigma"]
+        rim = a["spectral/Sigma"]
         tables = [
             (a, [w, a["spectral/A"]]),
             (a, [w, a["spectral/A"], a["spin/B"]]),
+            (a, [w, a["spectral/A"], a["spectral/A_dyson"], rim.real, rim.imag]),
             (a, [w, eta, g.real, g.imag]),
             (a, [w, eta, g.real, g.imag, sigma.real, sigma.imag]),
             (k, [k["spectral/omega"], k["spectral/X"], k["spectral/Y"]]),
@@ -189,7 +210,9 @@ class InteractingSpectra(unittest.TestCase):
                 rows = np.column_stack(columns)
                 np.savetxt(path, rows)
                 compare_table(path, data, SOLVER_ATOL)
-                rows[0, 1 if len(columns) >= 4 else 0] *= 1 + 1e-8
-                np.savetxt(path, rows)
-                with self.assertRaises(ValueError):
-                    compare_table(path, data, 1)
+                for axis in (0, 1) if len(columns) in (4, 6) else (0,):
+                    changed = rows.copy()
+                    changed[0, axis] *= 1 + 1e-8
+                    np.savetxt(path, changed)
+                    with self.assertRaises(ValueError):
+                        compare_table(path, data, 1)

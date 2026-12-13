@@ -143,6 +143,12 @@ def compare_dynamics(rows, data, atol):
         values = {"spectral/A": rows[:, 1]}
         if columns == 3:
             values["spin/B"] = rows[:, 2]
+    elif columns == 5 and "spectral/A_dyson" in data:
+        values = {
+            "spectral/A": rows[:, 1],
+            "spectral/A_dyson": rows[:, 2],
+            "spectral/Sigma": rows[:, 3] + 1j * rows[:, 4],
+        }
     elif columns == 4 or (columns == 6 and "resolved/Sigma" in data):
         continuum.check_temperatures(rows[:, 1], data["resolved/eta"], label="eta")
         values = {"resolved/G": rows[:, 2] + 1j * rows[:, 3]}
@@ -265,12 +271,8 @@ def native_method(model):
 def check(problem, args):
     path = args.reference or problem.directory / "reference.h5"
     dynamics = isinstance(problem.model, Dynamics)
-    if (
-        args.command == "verify"
-        and args.from_runs
-        and not (dynamics and problem.model.free and args.nrg)
-    ):
-        raise ValueError("Use verify --from-runs with rlm-001 --nrg")
+    if args.command == "verify" and args.from_runs and not (dynamics and args.nrg):
+        raise ValueError("Use verify --from-runs with rlm-001, siam-003 or kondo-002 and --nrg")
     if (
         args.command == "verify"
         and (args.triqs or args.cthyb_file)
@@ -360,7 +362,8 @@ def check_dynamics(problem, args, data, report, path):
     else:
         print(f"Dyson check: max |delta G| = {report['study']['max_dyson_residual']:.6g}")
     if args.nrg:
-        report["replay"] = spectra.reproduce(problem, path, args.jobs)
+        report["replay"] = spectra.reproduce(problem, path, args.jobs, args.from_runs)
+        report["replay"]["reused_runs"] = bool(args.from_runs)
         error = max(report["replay"]["max_abs_error"].values())
         print(f"NRG Ljubljana: primary series reproduced, max absolute error {error:.6g}")
 
@@ -517,7 +520,7 @@ def main():
     )
     test = commands.add_parser("verify", help="verify the reference and check selected solvers")
     test.add_argument("--nrg", action="store_true", help="run the native initializer and nrg from PATH")
-    test.add_argument("--from-runs", type=Path, help="reuse a full rlm-001 calibration sweep with --nrg")
+    test.add_argument("--from-runs", type=Path, help="reuse saved native spectral runs with --nrg")
     test.add_argument(
         "--triqs", action="store_true", help="check TRIQS archives or local CT-HYB replicas"
     )
@@ -536,6 +539,7 @@ def main():
         help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001, holstein-001, pseudogap-001), "
         "omega A_per_spin (pseudogap-001), "
         "omega A [B_spin] or omega eta ReG ImG [ReSigma ImSigma] (rlm-001, siam-003; Sigma only siam-003), "
+        "omega A A_dyson ReSigma ImSigma on the real axis (siam-003), "
         "omega X Y (increasing) or T X Y (decreasing) for Kondo scattering; "
         "T S_imp Tchi_imp X Y for kondo-003/004, "
         "T S_imp Tchi_imp n_d double [Sz] for siam-004/005/006 (Sz only for 006), "

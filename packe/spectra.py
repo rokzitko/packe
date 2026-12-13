@@ -5,6 +5,7 @@ import math
 import platform
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 
@@ -339,6 +340,39 @@ def _fold(rows, name):
     return (positive + parity * negative) / 2
 
 
+@lru_cache(maxsize=3)
+def _rim_kernel(grid, alpha):
+    """Retarded Cauchy transform of the two log-Gaussian branches."""
+    # x=e exp(alpha*t+alpha^2/4) makes K(x,e)dx a Gaussian. Deform the
+    # contour below the positive-frequency pole, avoiding PV cancellation.
+    t, weights = np.polynomial.hermite.hermgauss(96)
+    shift = 1.5
+    weights = weights * np.exp(2j * shift * t + shift**2) / np.sqrt(np.pi)
+    x = ENERGY[:, None] * np.exp(alpha * (t - 1j * shift) + alpha**2 / 4)
+    plus = np.array([(1 / (w - x)) @ weights for w in grid])
+    minus = np.array([(1 / (w + x)) @ weights for w in grid])
+    w = np.asarray(grid)
+    max_error(
+        "rim density", -w[:, None] * plus.imag / np.pi, w[:, None] * kernel(w, ENERGY, alpha), 1e-12
+    )
+    max_error("opposite branch", w[:, None] * minus.imag, np.zeros_like(minus.real), 1e-12)
+    return plus + minus, plus - minus
+
+
+def _rim(model, rows, omega, alpha):
+    even, odd = _rim_kernel(tuple(omega), alpha)
+    G = _fold(rows, "dd") @ even.T
+    F = _fold(rows, "Bd") @ odd.T
+    I = _fold(rows, "BB") @ even.T
+    U, gamma = float(model.band.U), float(model.band.Gamma)
+    sigma = U / 2 + U**2 * (I - F**2 / G)
+    if np.any(sigma.imag > 0):
+        raise ValueError("Noncausal real-axis self-energy")
+    delta = gamma * (np.log((1 + omega) / (1 - omega)) / np.pi - 1j)
+    g = 1 / (omega + U / 2 - delta - sigma)
+    return {"spectral/A_dyson": -g.imag / np.pi, "spectral/Sigma": sigma}
+
+
 def _spectral(model, rows, omega, alpha):
     matrix = kernel(omega, ENERGY, alpha)
     if model.scattering:
@@ -347,10 +381,13 @@ def _spectral(model, rows, omega, alpha):
             "spectral/X": 2 * (_fold(rows, "electron") @ matrix.T),
             "spectral/Y": (np.pi**2 / 2) * (_fold(rows, "vertex") @ matrix.T),
         }
-    return {
+    result = {
         "spectral/A": _fold(rows, "dd") @ matrix.T,
         "spin/B": _fold(rows, "spin") @ matrix.T,
     }
+    if not model.free:
+        result.update(_rim(model, rows, omega, alpha))
+    return result
 
 
 def _transport(model, case, rows):
@@ -406,7 +443,7 @@ def _reduce(model, evidence, case, omega):
     alpha, narrow, wide = _widths(model)
     curves = _spectral(model, rows, omega, alpha)
     for key, curve in curves.items():
-        if np.any(curve.mean(axis=0) <= 0):
+        if key != "spectral/Sigma" and np.any(curve.mean(axis=0) <= 0):
             raise ValueError(f"{case.name}: nonpositive {key} after twist averaging")
     if model.scattering:
         curves.update(_transport(model, case, rows))
@@ -451,7 +488,7 @@ def _sensitivity(curves, primary):
         values[f"convergence/twist/{key}"] = twist
         width = np.maximum(shifts.pop("narrow", 0), shifts.pop("wide", 0))
         error = twist + width + sum(shifts.values())
-        if key in ("spectral/A", "spin/B"):
+        if key in ("spectral/A", "spin/B", "spectral/A_dyson", "spectral/Sigma"):
             # In the U=0 control the unscaled shifts miss the error near
             # the resonance by up to a factor 1.40. Keep the raw estimate too.
             values[f"convergence/sensitivity/{key}"] = error
@@ -487,6 +524,15 @@ def evaluate(model, evidence):
     else:
         values["resolved/eta"] = omega * float(model.eta_over_omega)
         if not model.free:
+            # Averaging and Dyson inversion need not commute on a finite mesh.
+            U, gamma = float(model.band.U), float(model.band.Gamma)
+            delta_r = gamma * (np.log((1 + omega) / (1 - omega)) / np.pi - 1j)
+            other = -np.imag(1 / (omega + U / 2 - delta_r - values["spectral/Sigma"])) / np.pi
+            values["diagnostics/A_from_mean_Sigma"] = other
+            shift = np.abs(other - values["spectral/A_dyson"])
+            values["uncertainty/spectral/A_dyson"] += shift
+            errors["spectral/A_dyson"] = float(values["uncertainty/spectral/A_dyson"].max())
+            report["rim"] = {"hermite_nodes": 96, "contour_shift": 1.5, "max_order_shift": shift.max()}
             G, sigma = values["resolved/G"], values["resolved/Sigma"]
             z = omega + 1j * values["resolved/eta"]
             delta = float(model.band.Gamma) / np.pi * np.log((z + 1) / (z - 1))
@@ -582,6 +628,8 @@ def _unit(key):
         return "D"
     if name in ("G", "G_dyson", "A", "B", "mats_dd", "mats_spin", "chi_static"):
         return "1/D"
+    if name in ("A_dyson", "A_from_mean_Sigma"):
+        return "1/D"
     if name == "vertex":
         return "D^2"
     if name == "exchange":
@@ -663,10 +711,10 @@ def verify(problem, path):
     return values, report, info
 
 
-def reproduce(problem, path, jobs):
+def reproduce(problem, path, jobs, work=None):
     """Repeat the primary run at each twist, comparing before averaging."""
     primary = study(problem.model)[:1]
-    work = sweep(problem, jobs, primary)
+    work = work or sweep(problem, jobs, primary)
     evidence, info = collect(problem, work, primary)
     case = primary[0]
     grid = np.asarray(problem.model.spectral_grid, float)
