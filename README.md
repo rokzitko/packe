@@ -10,7 +10,9 @@ comparison and identify unresolved parameter ranges.
 
 With Pandoc installed, run `python -m packe site --output runs/site`
 and open `runs/site/index.html`. Search by model, HDF5 path, parameter
-or method, and filter by observable. Each model page includes the equations,
+or method, and filter by observable and numerical assessment. The data
+count includes datasets with at least one matching range. Select the count
+to see the assessment. Each model page includes the equations,
 data downloads and [assessed ranges](problems/EVALUATION.md). The site works
 offline and checks local links, anchors and math conversion during generation.
 Choose a new directory for each build.

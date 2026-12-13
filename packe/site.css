@@ -43,7 +43,7 @@ th { background: #eaf2eb }
 .intro h1 { font-size: clamp(2.5rem, 5vw, 4rem); margin: .2em 0 }
 .intro p { color: var(--muted); margin: .5rem 0 }
 form { display: flex; gap: 1rem; align-items: end; padding: 1.25rem; background: #eaf2eb }
-label { font-weight: 600; font-size: .9rem }
+label { min-width: 0; font-weight: 600; font-size: .9rem }
 label:first-child { flex: 1 }
 input, select, button { display: block; font: inherit; font-size: 1rem; font-weight: 400; color: inherit;
   height: 2.9rem; border-radius: .25rem; border: 1px solid #80968e; background: white; padding: 0 .75rem }
@@ -71,16 +71,18 @@ summary span { float: right; font-weight: 400; color: var(--muted) }
 .tag { display: inline-block; font-size: .85em; font-weight: 600; border-radius: .3rem;
   background: #dfefe6; padding: .1em .7em; margin-right: .4em }
 .coarse, .unresolved { background: #f9e1d3; color: #882e0c }
+@media (max-width: 58rem) {
+  form { flex-wrap: wrap; gap: .65rem; padding: .85rem }
+  label:first-child { flex: 1 1 100% }
+  label:not(:first-child) { flex: 1 }
+  button { padding-inline: .8rem }
+}
 @media (max-width: 48rem) {
   nav, footer, main { width: 91% }
   nav { gap: .7rem }
   nav a { font-size: .85rem }
   .brand { width: 100% }
   .intro { margin: 2rem 0 }
-  form { flex-wrap: wrap; gap: .65rem; padding: .85rem }
-  label:first-child { flex: 1 1 100% }
-  label:nth-child(2) { flex: 1; min-width: 0 }
-  button { padding-inline: .8rem }
   .head, .entry { display: block }
   .head span:not(:first-child) { display: none }
   .entry > span { display: block; margin-bottom: .3rem }
@@ -89,4 +91,7 @@ summary span { float: right; font-weight: 400; color: var(--muted) }
   math[display=block] { font-size: 1em }
   .scroll table { min-width: 32rem }
   .scroll .numbers { min-width: 22rem }
+}
+@media (max-width: 34rem) {
+  label:nth-child(2) { flex-basis: 100% }
 }

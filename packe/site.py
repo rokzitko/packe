@@ -37,6 +37,13 @@ GROUPS = {
     "transport": "Thermal scattering",
     "work": "Work statistics",
 }
+USES = {
+    "precision": "Precision",
+    "limit": "Analytical limit",
+    "estimate": "Estimate",
+    "coarse": "Coarse",
+    "unresolved": "Unresolved",
+}
 
 
 def groups_for(observables):
@@ -158,6 +165,14 @@ def index(records):
         name, obs = record["id"], record["observables"]
         groups = groups_for(obs)
         labels = " · ".join(GROUPS[key] for key in groups)
+        # Match both filters on the same dataset, not just the same model.
+        datasets = {
+            key: {
+                "groups": groups_for([key]),
+                "uses": sorted({r["use"] for r in data["ranges"]}),
+            }
+            for key, data in obs.items()
+        }
         method = "NRG Ljubljana" if record["method"].startswith("NRG") else "Exact / analytic"
         params = record["parameters"]
         terms = " ".join(
@@ -166,7 +181,7 @@ def index(records):
         )
         link = f"problems/{name}/index.html"
         rows.append(
-            f"""<li data-groups="{" ".join(groups)}" data-terms="{escape(terms)}">
+            f"""<li data-datasets="{escape(json.dumps(datasets))}" data-terms="{escape(terms)}">
 <a class="entry" href="{link}"><span class="name">{name}<small>r{record["revision"]}</small></span>
 <span><strong>{escape(record["title"])}</strong><small>{escape(labels)}</small></span>
 <span class="method">{method}</span></a>
@@ -182,6 +197,7 @@ def index(records):
 <form role="search" id="search">
 <label>Search<input type="search" id="query" placeholder="Model, observable, U=0.1, CT-HYB…"></label>
 <label>Observable<select id="group"><option value="">All observables</option>{options(GROUPS)}</select></label>
+<label>Assessment<select id="use"><option value="">All ranges</option>{options(USES)}</select></label>
 <button type="reset">Reset</button></form>
 <div class="head"><span id="matches" aria-live="polite">{len(rows)} entries</span>
 <span>Physical problem</span><span>Method</span><span>Data</span></div>
