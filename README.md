@@ -9,10 +9,13 @@ estimates and executable checks. The model definition is independent of the solv
 | Problem | Revision | System | Reference |
 |---|---:|---|---|
 | [siam-001](problems/siam-001/) | 1 | Anderson impurity in a local field, two discrete bath levels | Full diagonalization, checked with NRG Ljubljana and TRIQS archives |
+| [siam-002](problems/siam-002/) | 1 | Symmetric Anderson impurity, flat band of finite width | NRG Ljubljana impurity thermodynamics with a convergence study |
 
-`siam-001` is the first candidate for review. Its [HDF5 data](problems/siam-001/reference.h5)
-contain all 64 many-body energies, thermodynamics, local occupations, discrete
-spectral weights and spin-resolved Matsubara Green functions.
+Both entries are candidates for scientific review. The [finite-bath data](problems/siam-001/reference.h5)
+contain all 64 many-body energies, thermodynamics, occupations, spectral weights
+and Matsubara Green functions. The [continuum data](problems/siam-002/reference.h5)
+trace the entropy and uniform spin susceptibility through the screening
+crossover. They include the underlying shell data and sensitivity to numerical settings.
 
 ## Reproduce the reference
 
@@ -24,16 +27,17 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m packe list
 python -m packe verify siam-001
+python -m packe verify siam-002
 python -m unittest discover -s tests -v
 ```
 
-Verification works offline after installation. It recomputes all 19 datasets
-from [problem.yaml](problems/siam-001/problem.yaml) at two working precisions,
-checks spectral moments and compares every stored value, grid and error estimate.
-The tests include the noninteracting resolvent, the interacting atomic limit and
-the reconstruction of the Matsubara data from the discrete spectrum.
+Verification works offline after installation. For `siam-001` it recomputes
+all 19 datasets from the [model](problems/siam-001/problem.yaml) at two working
+precisions and checks spectral moments. For `siam-002` it reconstructs the
+Wilson chains, checks the interacting seed and free host, then repeats the
+subtractions, twist averages and uncertainty calculation from archived NRG data.
 
-To generate a separate copy and verify it:
+To generate a separate copy of the exact-diagonalization reference and verify it:
 
 ```sh
 python -m packe generate siam-001 --output runs/recomputed.h5
@@ -44,7 +48,7 @@ Generated references and JSON reports require new file names. HDF5 provenance
 includes the generating environment, so two valid calculations can have different
 file hashes.
 
-## Independent checks
+## Native calculations and independent checks
 
 ```sh
 python -m packe verify siam-001 --nrg --triqs --report runs/comparison.json
@@ -53,8 +57,8 @@ python -m packe verify siam-001 --nrg --triqs --report runs/comparison.json
 - `--nrg` runs [NRG Ljubljana](https://github.com/rokzitko/nrgljubljana) natively.
   Put `nrginit++` and `nrg` from the 2026.12 series on `PATH`
   ([source build](https://github.com/rokzitko/nrgljubljana#advanced-compilation-from-source)).
-  Each run preserves its inputs, logs and outputs under `runs/siam-001/nrg-*/`.
-  This case uses an exact finite chain, full state retention and direct FDM Matsubara evaluation.
+  Each run preserves its inputs, logs and outputs under `runs/<problem>/nrg-*/`.
+  `siam-001` uses an exact finite chain, full state retention and direct FDM Matsubara evaluation.
 - `--triqs` downloads three small HDF5 archives from a pinned
   [TRIQS benchmark](https://github.com/TRIQS/benchmarks/tree/e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f/SIAM_Discrete_Bath).
   It verifies their SHA-256 digests on every use and caches them under `runs/`.
@@ -64,9 +68,18 @@ python -m packe verify siam-001 --nrg --triqs --report runs/comparison.json
 Either option can be used separately. The [saved comparison](problems/siam-001/validation.json)
 records the input hashes, program versions and maximum deviations by observable.
 
+For `siam-002`, use a build with `SYM_MORE=ON` for spin and isospin symmetry.
+The first command below repeats the 16 primary runs; the second runs the full
+80-calculation [convergence study](problems/siam-002/#numerical-procedure).
+
+```sh
+python -m packe verify siam-002 --nrg --jobs 4
+python -m packe generate siam-002 --jobs 4 --output runs/continuum.h5
+```
+
 ## Check another solver
 
-Supply a whitespace-separated text file with five columns, in the case's energy units:
+For `siam-001`, supply a whitespace-separated text file with five columns:
 
 ```text
 # omega_n    Re G_up    Im G_up    Re G_down    Im G_down
@@ -83,6 +96,16 @@ The command reports the maximum complex absolute error per spin. It exits with
 nonzero status on an incomplete or mismatched grid, nonfinite data or an error
 above `--atol` (default $10^{-12}$). The grid tolerance is $10^{-13}$.
 For stochastic data this is a numerical comparison, not a statistical test.
+
+For `siam-002`, provide the three columns `T/D S_imp Tchi_imp` in decreasing
+temperature order, on all 11 [specified temperatures](problems/siam-002/).
+The temperature tolerance is relative, $10^{-13}$. `--atol` applies to both
+dimensionless observables. Choose it for the intended comparison; the
+pointwise NRG uncertainty estimates are available separately in the HDF5 file.
+
+```sh
+python -m packe compare siam-002 thermodynamics.dat --atol 1e-3
+```
 
 ## Reference policy
 

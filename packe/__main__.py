@@ -1,4 +1,4 @@
-"""Generate and verify packe reference entries, or check a solver's Green function."""
+"""Generate and verify packe reference entries, or compare a solver's results."""
 
 import argparse
 import json
@@ -10,11 +10,12 @@ from pathlib import Path
 
 import numpy as np
 
-from . import nrg, triqs
+from . import continuum, nrg, triqs
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
     SOLVER_ATOL,
+    FlatBand,
     generate,
     load_problem,
     max_error,
@@ -25,6 +26,13 @@ from .reference import (
 def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
+    if "thermo/T" in data:
+        T, S, Tchi = np.loadtxt(path, ndmin=2).T
+        continuum.check_temperatures(T, data["thermo/T"])
+        for key, column in zip(continuum.OBSERVABLES, (S, Tchi)):
+            error = max_error(key, column, data[f"thermo/{key}"], atol)
+            print(f"{key}: max absolute error = {error:.6g} over {len(T)} temperatures")
+        return
     omega, ru, iu, rd, idn = np.loadtxt(path, ndmin=2).T
     # Accept the full mesh or its complete positive half, with no interpolation.
     start = len(data["green/omega"]) // 2 if np.all(omega > 0) else 0
@@ -36,7 +44,14 @@ def compare_table(path, data, atol):
 
 def check(problem, args):
     path = args.reference or problem.directory / "reference.h5"
-    data = verify(problem, path)
+    if isinstance(problem.model, FlatBand):
+        if args.command == "verify" and args.triqs:
+            raise ValueError(f"{problem.id} has no associated TRIQS archive")
+        data, study, info = continuum.verify(problem, path)
+        report = {"nrg": info, "study": study}
+    else:
+        data = verify(problem, path)
+        report = {"datasets_reproduced": len(data), "solver_atol": SOLVER_ATOL, "grid_atol": GRID_ATOL}
     if args.command == "compare":
         compare_table(args.table, data, args.atol)
         return
@@ -46,10 +61,27 @@ def check(problem, args):
         "revision": problem.revision,
         "problem_sha256": problem.digest,
         "reference_sha256": sha256(path.read_bytes()).hexdigest(),
-        "datasets_reproduced": len(data),
-        "solver_atol": SOLVER_ATOL,
-        "grid_atol": GRID_ATOL,
+        **report,
     }
+    if isinstance(problem.model, FlatBand):
+        print(
+            f"{problem.id} r{problem.revision}: verified {len(data['thermo/T'])} temperatures "
+            "from archived SIAM/host pairs"
+        )
+        if args.nrg:
+            report["replay"] = continuum.reproduce(problem, path, args.jobs)
+            error = max(report["replay"]["max_abs_error"].values())
+            print(f"NRG Ljubljana: primary series reproduced, max absolute error {error:.6g}")
+    else:
+        check_discrete(problem, args, data, report)
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        with args.report.open("x", encoding="utf-8") as output:
+            json.dump(report, output, indent=2, allow_nan=False)
+            output.write("\n")
+
+
+def check_discrete(problem, args, data, report):
     print(f"{problem.id} r{problem.revision}: reproduced all {len(data)} datasets")
     work = Path("runs") / problem.id
     if args.nrg:
@@ -78,11 +110,6 @@ def check(problem, args):
                     f"  With coefficient cutoff {cutoff['up']['coefficient_cutoff']:g}: "
                     f"max |delta G| = {residual:.6g}"
                 )
-    if args.report:
-        args.report.parent.mkdir(parents=True, exist_ok=True)
-        with args.report.open("x", encoding="utf-8") as output:
-            json.dump(report, output, indent=2, allow_nan=False)
-            output.write("\n")
 
 
 def main():
@@ -90,17 +117,26 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     entries = {p.parent.name: p.parent for p in sorted(PROBLEMS.glob("*/problem.yaml"))}
     commands.add_parser("list", help="list available problems")
-    build = commands.add_parser("generate", help="write a new HDF5 reference using full ED")
+    build = commands.add_parser("generate", help="write a new HDF5 reference using ED or NRG Ljubljana")
     build.add_argument("--output", type=Path, required=True, help="new file, never overwritten")
-    test = commands.add_parser("verify", help="recompute the reference and check selected solvers")
+    build.add_argument("--from-runs", type=Path, help="reuse a complete siam-002 NRG sweep")
+    test = commands.add_parser("verify", help="verify the reference and check selected solvers")
     test.add_argument("--nrg", action="store_true", help="run nrginit++ and nrg from PATH")
     test.add_argument("--triqs", action="store_true", help="download and cache pinned TRIQS archives")
     test.add_argument("--report", type=Path, help="write a new JSON comparison report")
     compare = commands.add_parser("compare", help="check solver output against a verified reference")
     for command in (build, test, compare):
         command.add_argument("problem", choices=entries)
-    compare.add_argument("table", type=Path, help="columns: omega ReG_up ImG_up ReG_down ImG_down")
-    compare.add_argument("--atol", type=float, default=SOLVER_ATOL, help="absolute tolerance for G")
+    for command in (build, test):
+        command.add_argument(
+            "--jobs", type=int, default=1, help="parallel siam-002 NRG runs (default 1)"
+        )
+    compare.add_argument(
+        "table",
+        type=Path,
+        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001) or T S_imp Tchi_imp (siam-002)",
+    )
+    compare.add_argument("--atol", type=float, default=SOLVER_ATOL, help="absolute tolerance for values")
     for command in (test, compare):
         command.add_argument("--reference", type=Path, help="check an alternate HDF5 reference")
     args = parser.parse_args()
@@ -112,7 +148,15 @@ def main():
             return
         problem = load_problem(entries[args.problem])
         if args.command == "generate":
-            generate(problem, args.output)
+            if args.output.exists():
+                raise FileExistsError(f"{args.output} already exists")
+            if isinstance(problem.model, FlatBand):
+                work = args.from_runs or continuum.sweep(problem, args.jobs)
+                continuum.generate(problem, args.output, work)
+            else:
+                if args.from_runs:
+                    raise ValueError("--from-runs requires a continuum problem")
+                generate(problem, args.output)
             print(f"Wrote {args.output}")
         else:
             check(problem, args)

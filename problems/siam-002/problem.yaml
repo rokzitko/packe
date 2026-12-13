@@ -1,0 +1,21 @@
+id: siam-002
+revision: 1
+title: Symmetric Anderson impurity in a flat band of finite width
+model: siam-flat-symmetric/v1
+energy_unit: D
+
+# D is the half-bandwidth. Gamma = -Im Delta^R per spin for |omega| < D.
+# Chemical potential and magnetic field vanish.
+parameters:
+  D: 1
+  epsilon_d: -0.05
+  U: 0.1
+  Gamma: 0.01
+  h: 0
+  # T_j/D = 10^(-j/2), in order of decreasing temperature.
+  temperature_indices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+
+source:
+  repository: rokzitko/NRG_SIAM
+  commit: ea58106e7350740252c576cb96eeb69c946aeb2a
+  directory: 02_thermodynamics

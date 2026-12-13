@@ -2,6 +2,7 @@
 
 import platform
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from math import isfinite, ulp
 from pathlib import Path
@@ -23,12 +24,42 @@ GRID_ATOL = 1e-13
 
 
 @dataclass(frozen=True)
+class FlatBand:
+    """Zero field, epsilon_d = -U/2, in units of the half-bandwidth."""
+
+    U: str
+    Gamma: str
+    temperature_indices: tuple[int, ...]
+
+    @classmethod
+    def from_parameters(cls, p):
+        if set(p) != {"D", "epsilon_d", "U", "Gamma", "h", "temperature_indices"}:
+            raise ValueError("Unexpected or missing flat-band SIAM parameters")
+        try:
+            D, eps, U, gamma, h = (Decimal(p[key]) for key in ("D", "epsilon_d", "U", "Gamma", "h"))
+        except InvalidOperation as error:
+            raise ValueError("Invalid flat-band parameter") from error
+        if not all(isfinite(x) for x in (D, eps, U, gamma, h)) or U <= 0 or gamma <= 0:
+            raise ValueError("Expected finite parameters with positive U and Gamma")
+        if D != 1 or 2 * eps != -U or h != 0:
+            raise ValueError("Expected a symmetric SIAM in units of D at zero field")
+        indices = p["temperature_indices"]
+        if (
+            not isinstance(indices, list)
+            or not indices
+            or indices != [str(j + 1) for j in range(len(indices))]
+        ):
+            raise ValueError("Expected consecutive temperature indices starting at one")
+        return cls(p["U"], p["Gamma"], tuple(map(int, indices)))
+
+
+@dataclass(frozen=True)
 class Problem:
     directory: Path
     revision: int
     title: str
     specification: str
-    model: siam.Star
+    model: siam.Star | FlatBand
 
     @property
     def id(self):
@@ -45,6 +76,9 @@ def load_problem(directory):
     spec = yaml.load(text, Loader=yaml.BaseLoader)
     if spec["id"] != directory.name or int(spec["revision"]) < 1:
         raise ValueError(f"{directory}: invalid problem identifier or revision")
+    if spec["model"] == "siam-flat-symmetric/v1" and spec["energy_unit"] == "D":
+        model = FlatBand.from_parameters(spec["parameters"])
+        return Problem(directory, int(spec["revision"]), spec["title"], text, model)
     if spec["model"] != "siam-star-2/v1" or spec["energy_unit"] != "E_star":
         raise ValueError("Unsupported model or energy unit")
     p = spec["parameters"]

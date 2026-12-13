@@ -1,4 +1,4 @@
-"""Native, untruncated NRG Ljubljana comparison on the exact two-site chain."""
+"""Run native NRG Ljubljana and check the untruncated two-site bath."""
 
 import math
 import os
@@ -167,11 +167,10 @@ def compare(model, reference, directory):
     }
 
 
-def run(model, reference, directory):
+def execute(inputs, directory):
     """Run in a new directory; preserve the generated inputs, raw output and logs."""
     if any(directory.iterdir()):
         raise ValueError("NRG Ljubljana requires an empty run directory")
-    inputs = _inputs(model)
     for name, text in inputs.items():
         (directory / name).write_text(text)
     env = dict(
@@ -196,11 +195,17 @@ def run(model, reference, directory):
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 check=True,
-                timeout=120,
+                timeout=600,
             )
+    if not (directory / "DONE").is_file():
+        raise ValueError(f"{directory}: NRG did not finish")
     return {
         "versions": versions,
         "platform": f"{platform.system()} {platform.machine()}",
         "input_sha256": {name: sha256(text.encode()).hexdigest() for name, text in inputs.items()},
-        **compare(model, reference, directory),
     }
+
+
+def run(model, reference, directory):
+    provenance = execute(_inputs(model), directory)
+    return {**provenance, **compare(model, reference, directory)}

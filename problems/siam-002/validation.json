@@ -1,0 +1,138 @@
+{
+  "id": "siam-002",
+  "revision": 1,
+  "problem_sha256": "76d940d461fc49595543b03b90460747d1ecf6b647cb9c7c8118d994a6d979cf",
+  "reference_sha256": "7a1593f04a6203232587418f5a1d0d70ba2cba52659104c18be93caedff21aa5",
+  "nrg": {
+    "inputs_sha256": "b7e8a782a65d01f464c38a9b980b82994f3ae28b05cc6a6af1ad875eb9081f26",
+    "platform": "Darwin arm64",
+    "versions": {
+      "nrg": "nrg 2026.12",
+      "nrginit++": "nrginit++ 2026.12"
+    }
+  },
+  "study": {
+    "twists": [
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1.0
+    ],
+    "runs": 80,
+    "host_atol": {
+      "S": 2e-05,
+      "Tchi": 1e-06
+    },
+    "grid_rtol": 1e-13,
+    "series": {
+      "primary": {
+        "Lambda": 1.7782794100389228,
+        "keep": 1500,
+        "Nmax": 45,
+        "max_error": {
+          "relative_T": 6.661338147750939e-16,
+          "dimer": 4.440892098500626e-16,
+          "relative_xi": 6.661338147750939e-16,
+          "host_S": 1.4033268227464646e-06,
+          "host_Tchi": 4.1271210005078274e-08
+        }
+      },
+      "medium": {
+        "Lambda": 2.154434690031884,
+        "keep": 1500,
+        "Nmax": 34,
+        "max_error": {
+          "relative_T": 1.5543122344752192e-15,
+          "dimer": 4.440892098500626e-16,
+          "relative_xi": 6.661338147750939e-16,
+          "host_S": 4.8760995241536875e-12,
+          "host_Tchi": 4.950484466803573e-13
+        }
+      },
+      "coarse": {
+        "Lambda": 3.1622776601683795,
+        "keep": 1500,
+        "Nmax": 23,
+        "max_error": {
+          "relative_T": 7.771561172376096e-16,
+          "dimer": 4.440892098500626e-16,
+          "relative_xi": 6.661338147750939e-16,
+          "host_S": 5.810463221678219e-12,
+          "host_Tchi": 6.658007478677064e-13
+        }
+      },
+      "fewer": {
+        "Lambda": 1.7782794100389228,
+        "keep": 1000,
+        "Nmax": 45,
+        "max_error": {
+          "relative_T": 6.661338147750939e-16,
+          "dimer": 4.440892098500626e-16,
+          "relative_xi": 6.661338147750939e-16,
+          "host_S": 9.734919832915523e-06,
+          "host_Tchi": 2.939510478916496e-07
+        }
+      },
+      "earlier": {
+        "Lambda": 1.7782794100389228,
+        "keep": 1500,
+        "Nmax": 45,
+        "max_error": {
+          "relative_T": 8.881784197001252e-16,
+          "dimer": 4.440892098500626e-16,
+          "relative_xi": 6.661338147750939e-16,
+          "host_S": 5.798888480512687e-09,
+          "host_Tchi": 1.5964146671265667e-10
+        }
+      }
+    },
+    "max_abs_shift": {
+      "four_twists": {
+        "S_imp": 4.459438787240977e-05,
+        "Tchi_imp": 1.2346915718997042e-06
+      },
+      "medium": {
+        "S_imp": 7.574158739265258e-05,
+        "Tchi_imp": 9.74787636107144e-06
+      },
+      "coarse": {
+        "S_imp": 7.679764187651372e-05,
+        "Tchi_imp": 1.4531679401158515e-05
+      },
+      "fewer": {
+        "S_imp": 0.0002465337329513595,
+        "Tchi_imp": 8.99788009281477e-06
+      },
+      "earlier": {
+        "S_imp": 0.00013222580406369033,
+        "Tchi_imp": 2.590543817301838e-05
+      }
+    },
+    "max_pair_spread": {
+      "S_imp": 0.00013935489755256825,
+      "Tchi_imp": 6.293150059399899e-06
+    },
+    "max_estimated_abs_error": {
+      "S_imp": 0.0005071767334463573,
+      "Tchi_imp": 4.6730267633576794e-05
+    }
+  },
+  "replay": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "inputs_sha256": "e430bd149ad81d639f649d0c71583604bb68d7c571eb8e0331af1f676d77da2b",
+    "max_abs_error": {
+      "shells/primary/SIAM": 0.0,
+      "shells/primary/CLEAN": 0.0,
+      "shells/primary/xi": 0.0
+    },
+    "atol": 1e-08
+  }
+}
