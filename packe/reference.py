@@ -13,7 +13,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import junction, siam
+from . import hund, junction, siam
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
@@ -89,7 +89,7 @@ class Problem:
     revision: int
     title: str
     specification: str
-    model: siam.Star | junction.Junction | Continuum
+    model: siam.Star | hund.Dimer | junction.Junction | Continuum
 
     @property
     def id(self):
@@ -110,8 +110,9 @@ def load_problem(directory):
     if spec["model"] in continuum and spec["energy_unit"] == "D":
         model = continuum[spec["model"]].from_parameters(spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
-    if spec["model"] == "siam-junction-atomic/v1" and spec["energy_unit"] == "E_star":
-        model = junction.Junction.from_parameters(spec["parameters"])
+    discrete = {"siam-junction-atomic/v1": junction.Junction, "kanamori-dimer-star/v1": hund.Dimer}
+    if spec["model"] in discrete and spec["energy_unit"] == "E_star":
+        model = discrete[spec["model"]].from_parameters(spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
     if spec["model"] != "siam-star-2/v1" or spec["energy_unit"] != "E_star":
         raise ValueError("Unsupported model or energy unit")
@@ -140,6 +141,8 @@ def _unit(key):
 
 
 def _solver(model):
+    if isinstance(model, hund.Dimer):
+        return hund
     return junction if isinstance(model, junction.Junction) else siam
 
 
@@ -147,6 +150,14 @@ def _evaluate(model):
     """Estimate precision sensitivity before rounding, then require identical binary64 results."""
     low, high = (_solver(model).solve(model, d) for d in PRECISIONS)
     values, changes = {}, {}
+    integer_data = (
+        "green/index",
+        "levels/N_up",
+        "levels/N_down",
+        "levels/two_S",
+        "spectral/up/states",
+        "spectral/down/states",
+    )
     complex_data = (
         "green/up",
         "green/down",
@@ -157,7 +168,7 @@ def _evaluate(model):
     )
     with mp.workdps(PRECISIONS[1]):
         for key, raw in high.items():
-            if key in ("green/index", "levels/N_up", "levels/N_down"):
+            if key in integer_data:
                 dtype = np.int32
             elif key in complex_data:
                 dtype = np.complex128

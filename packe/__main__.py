@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import continuum, junction, nrg, siam, triqs
+from . import continuum, hund, junction, nrg, siam, triqs
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
@@ -36,11 +36,18 @@ def compare_table(path, data, atol):
     if "green/nambu" in data:
         compare_junction(np.loadtxt(path, ndmin=2), data, atol)
         return
-    omega, ru, iu, rd, idn = np.loadtxt(path, ndmin=2).T
+    rows = np.loadtxt(path, ndmin=2)
+    shape = data["green/up"].shape[1:]
+    columns = 1 + 4 * math.prod(shape)
+    if rows.shape[1] != columns:
+        raise ValueError(f"Expected {columns} columns for the spin-resolved Green functions")
+    omega = rows[:, 0]
     # Accept the full mesh or its complete positive half, with no interpolation.
     start = len(data["green/omega"]) // 2 if np.all(omega > 0) else 0
     max_error("omega", omega, data["green/omega"][start:], GRID_ATOL)
-    for spin, values in (("up", ru + 1j * iu), ("down", rd + 1j * idn)):
+    blocks = (rows[:, 1::2] + 1j * rows[:, 2::2]).reshape(len(omega), 2, *shape)
+    for i, spin in enumerate(("up", "down")):
+        values = blocks[:, i]
         error = max_error(spin, values, data[f"green/{spin}"][start:], atol)
         print(f"{spin}: max |delta G| = {error:.6g} over {len(omega)} frequencies")
 
@@ -72,7 +79,11 @@ def compare_junction(rows, data, atol):
 
 def check(problem, args):
     path = args.reference or problem.directory / "reference.h5"
-    if args.command == "verify" and args.triqs and not isinstance(problem.model, siam.Star):
+    if (
+        args.command == "verify"
+        and args.triqs
+        and not isinstance(problem.model, (siam.Star, hund.Dimer))
+    ):
         raise ValueError(f"{problem.id} has no associated TRIQS archive")
     if isinstance(problem.model, Continuum):
         data, study, info = continuum.verify(problem, path)
@@ -182,7 +193,8 @@ def main():
     compare.add_argument(
         "table",
         type=Path,
-        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001), T S_imp Tchi_imp (continuum), "
+        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001), "
+        "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), T S_imp Tchi_imp (continuum), "
         "or phi gap RePair ImPair current / phi omega ReG11 ImG11 ... ReG22 ImG22 (sc-001)",
     )
     compare.add_argument("--atol", type=float, default=SOLVER_ATOL, help="absolute tolerance for values")

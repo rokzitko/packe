@@ -5,8 +5,10 @@ from io import BytesIO
 from urllib.request import urlopen
 
 import h5py
+import numpy as np
 import yaml
 
+from .hund import Dimer
 from .reference import SOLVER_ATOL, max_error
 
 
@@ -22,9 +24,15 @@ def _read(block, model):
     ):
         raise ValueError(f"{mesh.name}: incompatible fermionic frequency grid")
     data = block["data"]
-    if data.shape != (count, 1, 1, 2) or data.attrs["__complex__"] != "1":
-        raise ValueError(f"{data.name}: expected a scalar complex Green function")
-    return data[:, 0, 0, 0] + 1j * data[:, 0, 0, 1]
+    dim = 2 if isinstance(model, Dimer) else 1
+    labels = [str(i).encode() for i in range(dim)]
+    for axis in ("left", "right"):
+        if not np.array_equal(block[f"indices/{axis}"][:], labels):
+            raise ValueError(f"{data.name}: incompatible orbital indices")
+    if data.shape != (count, dim, dim, 2) or data.attrs["__complex__"] != "1":
+        raise ValueError(f"{data.name}: expected a {dim} x {dim} complex Green function")
+    values = data[..., 0] + 1j * data[..., 1]
+    return values[:, 0, 0] if dim == 1 else values
 
 
 def _cutoff_diagnostic(reference, spin, archived):
@@ -32,13 +40,20 @@ def _cutoff_diagnostic(reference, spin, archived):
     cutoff = 1e-8
     weight = reference[f"spectral/{spin}/weight"]
     energy = reference[f"spectral/{spin}/omega"]
-    keep = weight > cutoff
+    # Historical Pomerol applies the absolute cutoff to each component separately.
+    keep = np.abs(weight) > cutoff
     z = 1j * reference["green/omega"][:, None]
-    reduced = (weight[keep] / (z - energy[keep])).sum(axis=1)
+    reduced = np.empty_like(archived)
+    omitted = np.empty(weight.shape[1:])
+    for component in np.ndindex(weight.shape[1:]):
+        index = (slice(None), *component)
+        w, mask = weight[index], keep[index]
+        reduced[index] = (w[mask] / (z - energy[mask])).sum(axis=1)
+        omitted[component] = w[~mask].sum()
     return {
         "coefficient_cutoff": cutoff,
-        "retained": int(keep.sum()),
-        "omitted_weight": float(weight[~keep].sum()),
+        "retained": keep.sum(axis=0).tolist(),
+        "omitted_weight": omitted.tolist(),
         "max_abs_error": max_error(f"pomerol/cutoff/{spin}", archived, reduced, SOLVER_ATOL),
     }
 

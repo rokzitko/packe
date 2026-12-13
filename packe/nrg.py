@@ -10,6 +10,7 @@ from hashlib import sha256
 
 import numpy as np
 
+from .hund import Dimer
 from .reference import GRID_ATOL, SOLVER_ATOL, max_error
 
 
@@ -25,18 +26,56 @@ def chain(model):
     return math.pi * norm2, onsite, hopping
 
 
+def _star_observables(model):
+    if isinstance(model, Dimer):
+        return ("A_d", "A_a"), {
+            "n_0": "n_d",
+            "n_1": "n_a",
+            "double_0": "n_d_ud",
+            "double_1": "d_a",
+            "density": "n_an_d",
+            "spin_dot": "SaSd",
+            "pair_hop": "pairhop",
+            "hop": "inter",
+            "spin2": "s^2",
+        }
+    return ("A_d",), {"n_d": "n_d", "n_up": "n_d_up", "n_down": "n_d_down", "double": "n_d_ud"}
+
+
 def _inputs(model):
     theta, onsite, hopping = chain(model)
-    # MAGFIELDEPS uses +B S_z. Gamma=-1 selects sqrt(theta/pi) directly.
+    operators, local = _star_observables(model)
+    files = {}
+    if isinstance(model, Dimer):
+        extra = f"""eps0={model.epsilon[0]}
+eps1={model.epsilon[1]}
+t={model.t}
+J={model.J}
+U={model.U}"""
+        definition = "model=hund.m"
+        # Both rows of the hybridization matrix couple to the same f0.
+        files["hund.m"] = """def1ch[2];
+hpair = nc[isospinplus[d[]], isospinminus[a[]]];
+Hloc = eps0 number[d[]] + eps1 number[a[]] - t hop[d[], a[]]
+   + U (hubbard[d[]] + hubbard[a[]]) + (U - 5 J/2) chargecharge[d[], a[]]
+   - 2 J spinspin[d[], a[]] + J (hpair + conj[hpair]);
+H = H0 + Hloc + Sqrt[thetaCh[1]/Pi] (hop[f[0], d[]] + hop[f[0], a[]]);
+"""
+        files["modeloperators.m"] = """mtSingletOp["d_a", hubbard[a[]]];
+mtSingletOp["inter", hop[d[], a[]]];
+pair = nc[isospinplus[d[]], isospinminus[a[]]];
+mtSingletOp["pairhop", pair + conj[pair]];
+"""
+    else:
+        # MAGFIELDEPS uses +B S_z. Gamma=-1 selects sqrt(theta/pi) directly.
+        extra = f"eps={model.epsilon_d}\nU={model.U}\nB={-2 * float(model.h):.17g}\nGamma=-1"
+        definition = "model=SIAM\nvariant=MAGFIELDEPS"
+    spectra = [f"{a}-{b}-{s}" for s in ("u", "d") for a in operators for b in operators]
     param = f"""[extra]
-eps={model.epsilon_d}
-U={model.U}
-B={-2 * float(model.h):.17g}
-Gamma=-1
+{extra}
 
 [param]
-model=SIAM
-variant=MAGFIELDEPS
+{definition}
 symtype=QSZ
 band=manual
 tri=manual
@@ -46,19 +85,21 @@ Ninit=0
 Nmax=1
 data_has_rescaled_energies=false
 absolute=true
-ops=I A_d n_d n_d_up n_d_down n_d_ud
-specd=A_d-A_d-u A_d-A_d-d
+ops=I {" ".join(operators)} {" ".join(local.values())}
+specd={" ".join(spectra)}
 """
+    states = 4 ** (len(operators) + 2)
     return {
-        "param": param + _fdm_parameters(model, "dsyevd"),
+        "param": param + _fdm_parameters(model, "dsyevd", states),
+        **files,
         "theta.dat": f"{theta:.17g}\n",
         "xi.dat": f"{hopping:.17g}\n0\n",
         "zeta.dat": "".join(f"{e:.17g}\n" for e in onsite),
     }
 
 
-def _fdm_parameters(model, diag):
-    return f"""keep=64
+def _fdm_parameters(model, diag, states=64):
+    return f"""keep={states}
 keepenergy=-1
 keepmin=0
 safeguard=0
@@ -80,7 +121,7 @@ broaden=false
 savebins=false
 done=true
 dumpsubspaces=true
-reportdiagonal=64
+reportdiagonal={states}
 reportdiagonallast=true
 dumpscaled=false
 dumpabs=true
@@ -93,9 +134,10 @@ width_td=25
 
 
 def _levels(directory, reference):
-    # Q = N - 3 and SSZ = 2 S_z + 1 in QSZ. Check retention in every sector.
+    # Q is measured from half filling and SSZ = 2 S_z + 1 in QSZ.
+    orbitals = max(reference["levels/N_up"])
     sectors = [
-        (int(u + d - 3), int(u - d + 1))
+        (int(u + d - orbitals), int(u - d + 1))
         for u, d in zip(reference["levels/N_up"], reference["levels/N_down"])
     ]
     lines = (directory / "subspaces.dat").read_text().strip().splitlines()
@@ -146,23 +188,27 @@ def compare(model, reference, directory):
     shift = sum(map(float, model.E))
     values = {"levels/energy": _levels(directory, reference) + shift}
     thermo = _row(directory / "tdfdm", ["T", "E_fdm", "C_fdm", "F_fdm", "S_fdm"])
-    local = _row(directory / "customfdm", ["T", "I", "n_d", "n_d_up", "n_d_down", "n_d_ud"])
+    operators, fields = _star_observables(model)
+    local = _row(directory / "customfdm", ["T", "I", *fields.values()])
     for row in (thermo, local):
         max_error("T", row["T"], 1 / float(model.beta), GRID_ATOL)
     max_error("identity", local["I"], 1, SOLVER_ATOL)
     for name in ("E", "F", "S", "C"):
         values[f"thermo/{name}"] = thermo[f"{name}_fdm"] + (shift if name in ("E", "F") else 0)
-    values["local/n_up"] = local["n_d_up"]
-    values["local/n_down"] = local["n_d_down"]
-    values["local/n_d"] = local["n_d"]
-    values["local/double"] = local["n_d_ud"]
+    for key, name in fields.items():
+        values[f"local/{key}"] = local[name]
     errors = {k: max_error(k, v, reference[k], SOLVER_ATOL) for k, v in values.items()}
     for spin, suffix in (("up", "u"), ("down", "d")):
-        path = directory / f"spec_FDMmats_dens_A_d-A_d-{suffix}.dat"
-        omega, real, imag = np.loadtxt(path, ndmin=2).T
-        max_error(f"omega/{spin}", omega, reference["green/omega"][model.n_iw :], GRID_ATOL)
+        green = np.empty((model.n_iw, len(operators), len(operators)), complex)
+        for i, a in enumerate(operators):
+            for j, b in enumerate(operators):
+                path = directory / f"spec_FDMmats_dens_{a}-{b}-{suffix}.dat"
+                omega, real, imag = np.loadtxt(path, ndmin=2).T
+                max_error(f"omega/{spin}", omega, reference["green/omega"][model.n_iw :], GRID_ATOL)
+                green[:, i, j] = real + 1j * imag
         key = f"green/{spin}"
-        errors[key] = max_error(key, real + 1j * imag, reference[key][model.n_iw :], SOLVER_ATOL)
+        actual = green[:, 0, 0] if len(operators) == 1 else green
+        errors[key] = max_error(key, actual, reference[key][model.n_iw :], SOLVER_ATOL)
     return {
         "states": len(values["levels/energy"]),
         "energy_offset_added": shift,
@@ -212,6 +258,9 @@ def execute(inputs, directory, initializer=("nrginit++",), *, timeout=600):
 
 def run(model, reference, directory):
     provenance = execute(_inputs(model), directory)
+    for tool in provenance["versions"]:
+        if "WARNING:" in (directory / f"{tool}.log").read_text():
+            raise ValueError(f"{directory}: check warnings in {tool}.log")
     return {**provenance, **compare(model, reference, directory)}
 
 

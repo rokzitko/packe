@@ -1,0 +1,27 @@
+id: hund-001
+revision: 1
+title: Two-orbital Kanamori impurity with a shared two-level bath
+model: kanamori-dimer-star/v1
+energy_unit: E_star
+
+# The one-electron impurity matrix has off-diagonal entries -t.
+# Both impurity orbitals couple to bath level j with the same V[j].
+parameters:
+  epsilon: [0, 0.1]
+  t: 0.2
+  U: 1
+  J: 0.2
+  E: [0.27, -0.4]
+  V: [1, 1]
+  beta: 5
+  n_iw: 50
+
+source:
+  repository: TRIQS/benchmarks
+  commit: e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f
+  directory: Dimer
+  sha256:
+    model.py: eab4264ce703250566d4c25e475fc28093778e9387edfa3bc31832b1de4ecd87
+    atomdiag: fad71b002da557ea5fff313a9251bf79c71eee85030bd6bdfbb7d9d0bc9c2c4b
+    pyed: 03512188e1a7df75689995fe0c035fb05e6435bc2f2c3e6884b0549af3ff3750
+    pomerol: 5ff2a46a0a061d744d7e6e28c305d9f04a9fa07d2b05e69bada8994a7db67007

@@ -12,10 +12,13 @@ estimates and executable checks. The model definition is independent of the solv
 | [siam-002](problems/siam-002/) | 1 | Symmetric Anderson impurity, flat band of finite width | NRG Ljubljana impurity thermodynamics with a convergence study |
 | [kondo-001](problems/kondo-001/) | 1 | Spin-$1/2$ Kondo impurity, two identical flat bands | NRG Ljubljana thermodynamics and a boundary-CFT entropy check |
 | [sc-001](problems/sc-001/) | 1 | Anderson impurity between two superconductors, infinite-gap limit | Analytic Josephson current and Nambu spectra, checked by ED and NRG Ljubljana |
+| [hund-001](problems/hund-001/) | 1 | Two-orbital Kanamori impurity, two shared bath levels | Spin multiplets and orbital Green functions, checked with NRG Ljubljana and TRIQS archives |
 
-All four entries are candidates for scientific review. The [finite-bath data](problems/siam-001/reference.h5)
-contain all 64 many-body energies, thermodynamics, occupations, spectral weights
-and Matsubara Green functions. The continuum entries follow the entropy and
+All five entries are candidates for scientific review. The finite-bath entries
+contain all many-body energies, thermodynamics, occupations, spectral weights
+and Matsubara Green functions. The [Kanamori dimer](problems/hund-001/) includes
+spin exchange, pair hopping and off-diagonal orbital spectra.
+The continuum entries follow the entropy and
 uniform spin susceptibility through [screening](problems/siam-002/) and
 [overscreening](problems/kondo-001/). They include the underlying shell data
 and sensitivity to numerical settings. The [superconducting atom](problems/sc-001/)
@@ -35,12 +38,13 @@ python -m packe verify siam-001
 python -m packe verify siam-002
 python -m packe verify kondo-001
 python -m packe verify sc-001
+python -m packe verify hund-001
 python -m unittest discover -s tests -v
 ```
 
-Verification works offline after installation. For `siam-001` it recomputes
-all 19 datasets from the [model](problems/siam-001/problem.yaml) at two working
-precisions and checks spectral moments. For each continuum entry it reconstructs the
+Verification works offline after installation. For `siam-001` and `hund-001`
+it recomputes all 19 and 27 datasets, respectively, at two working precisions
+and checks spectral moments. For each continuum entry it reconstructs the
 Wilson chains, checks the interacting seed and free host, then repeats the
 subtractions, twist averages and uncertainty calculation from archived NRG data.
 For `kondo-001` it also diagonalizes the 512-state first extension and compares
@@ -63,21 +67,24 @@ file hashes.
 
 ```sh
 python -m packe verify siam-001 --nrg --triqs --report runs/comparison.json
+python -m packe verify hund-001 --nrg --triqs --report runs/dimer-comparison.json
 ```
 
 - `--nrg` runs [NRG Ljubljana](https://github.com/rokzitko/nrgljubljana) natively.
   For the Anderson models put `nrginit++` and `nrg` from the 2026.12 series on `PATH`
   ([source build](https://github.com/rokzitko/nrgljubljana#advanced-compilation-from-source)).
   Each run preserves its inputs, logs and outputs under `runs/<problem>/nrg-*/`.
-  `siam-001` uses an exact finite chain, full state retention and direct FDM Matsubara evaluation.
-- `--triqs` downloads three small HDF5 archives from a pinned
-  [TRIQS benchmark](https://github.com/TRIQS/benchmarks/tree/e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f/SIAM_Discrete_Bath).
+  Both finite baths use exact chains, full state retention and direct FDM Matsubara evaluation.
+- `--triqs` downloads three small HDF5 archives per problem from the pinned
+  [TRIQS benchmarks](https://github.com/TRIQS/benchmarks/tree/e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f).
   It verifies their SHA-256 digests on every use and caches them under `runs/`.
   Reading the archives requires only the Python dependencies above. The
-  [case notes](problems/siam-001/#cross-checks) explain the Pomerol residue cutoff.
+  case notes explain the Pomerol residue cutoff for
+  [scalar](problems/siam-001/#cross-checks) and [matrix](problems/hund-001/#cross-checks) spectra.
 
-Either option can be used separately. The [saved comparison](problems/siam-001/validation.json)
-records the input hashes, program versions and maximum deviations by observable.
+Either option can be used separately. The saved comparisons for
+[siam-001](problems/siam-001/validation.json) and [hund-001](problems/hund-001/validation.json)
+record the input hashes, program versions and maximum deviations by observable.
 
 For `siam-002`, use a build with `SYM_MORE=ON` for spin and isospin symmetry.
 The first command below repeats the 16 primary runs; the second runs the full
@@ -123,6 +130,14 @@ The command reports the maximum complex absolute error per spin. It exits with
 nonzero status on an incomplete or mismatched grid, nonfinite data or an error
 above `--atol` (default $10^{-12}$). The grid tolerance is $10^{-13}$.
 For stochastic data this is a numerical comparison, not a statistical test.
+
+For [hund-001](problems/hund-001/#comparing-another-solver), use the same
+frequency convention and give the real and imaginary parts of each orbital
+matrix element in order `00 01 10 11`, first for spin up, then for spin down.
+
+```sh
+python -m packe compare hund-001 dimer.dat --atol 1e-10
+```
 
 For either continuum entry, provide the three columns `T/D S_imp Tchi_imp` in
 decreasing temperature order: all 11 temperatures for [siam-002](problems/siam-002/)
