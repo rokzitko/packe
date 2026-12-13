@@ -70,7 +70,7 @@ def compare_table(path, data, atol):
             error = max_error(key, column, data[key], atol)
             print(f"{key}: max absolute error = {error:.6g}")
         return
-    if "resolved/G" in data or "transport/Y" in data:
+    if "resolved/G" in data or "spectral/Y" in data:
         compare_dynamics(rows, data, atol)
         return
     if "green/matrix" in data:
@@ -138,7 +138,18 @@ def compare_dynamics(rows, data, atol):
     """Keep shell transport, real-axis spectra and finite-resolution values distinct."""
     columns = rows.shape[1]
     grid = "spectral/omega"
-    if "transport/Y" in data:
+    if "resolved/T_matrix" in data:
+        if columns == 3:
+            values = {"spectral/X": rows[:, 1], "spectral/Y": rows[:, 2]}
+        elif columns == 6:
+            continuum.check_temperatures(rows[:, 1], data["resolved/eta"], label="eta")
+            values = {
+                "resolved/G_f": rows[:, 2] + 1j * rows[:, 3],
+                "resolved/T_matrix": rows[:, 4] + 1j * rows[:, 5],
+            }
+        else:
+            raise ValueError("Expected omega X Y or omega eta ReG_f ImG_f ReT ImT")
+    elif "transport/Y" in data:
         if columns != 3:
             raise ValueError("Expected omega X Y or T X Y for Kondo scattering")
         if np.all(np.diff(rows[:, 0]) < 0):
@@ -546,7 +557,8 @@ def main():
         "omega A_per_spin (pseudogap-001), "
         "omega A [B_spin] or omega eta ReG ImG [ReSigma ImSigma] (rlm-001, siam-003; Sigma only siam-003), "
         "omega A A_dyson ReSigma ImSigma on the real axis (siam-003), "
-        "omega X Y (increasing) or T X Y (decreasing) for Kondo scattering; "
+        "omega X Y (increasing) for Kondo scattering; T X Y (decreasing) for kondo-002/003/004; "
+        "omega eta ReG_f ImG_f ReT ImT for kondo-005, "
         "T S_imp Tchi_imp X Y for kondo-003/004, "
         "T S_imp Tchi_imp n_d double [Sz] for siam-004/005/006 (Sz only for 006), "
         "T S_imp Tchi_imp double n_ph charge_displacement for holstein-002, "

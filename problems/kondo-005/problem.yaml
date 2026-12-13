@@ -1,0 +1,21 @@
+id: kondo-005
+revision: 1
+title: Full-density-matrix two-channel scattering and finite-resolution T-matrix
+model: kondo-2ch-fdm/v1
+energy_unit: D
+parameters:
+  D: 1
+  spin: 1/2
+  channels: 2
+  J: 0.4
+  h: 0
+  potential: 0
+  T: 1e-7
+  eta_over_omega: 0.3
+  spectral_grid: [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4,
+                  1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.2]
+  temperature_indices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  fdm_doi: 10.1103/PhysRevLett.99.076402

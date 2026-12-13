@@ -140,6 +140,8 @@ patched sum rule $\int A_f\,d\omega=1$ is 3.50% on the primary mesh
 and 6.91% on the finer mesh with the lower energy cutoff. The spectra
 are useful for the crossover scale; the thermal data provide a more
 stringent normalization test.
+The [FDM calculation](../kondo-005/) on the same grid gives a second
+estimate of both spectra and a complex T-matrix at fixed resolution.
 
 ## Native calculation
 

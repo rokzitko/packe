@@ -7,7 +7,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from packe import cthyb, sweep
+from packe import cthyb, spectra, sweep
 from packe.__main__ import compare_table
 from packe.reference import PROBLEMS, load_problem
 
@@ -65,6 +65,18 @@ class Valence(unittest.TestCase):
 
 
 class Screening(unittest.TestCase):
+    def test_two_channel_patching_and_fdm(self):
+        x = data("kondo-005")
+        p = load_problem(PROBLEMS / "kondo-002")
+        patched = spectra.verify(p, p.directory / "reference.h5")[0]
+        np.testing.assert_array_equal(x["spectral/omega"], patched["spectral/omega"])
+        for key in ("spectral/X", "spectral/Y"):
+            u = "uncertainty/" + key
+            self.assertTrue(np.all(abs(x[key] - patched[key]) <= x[u] + patched[u]))
+        self.assertTrue(np.all(x["resolved/T_matrix"].imag < 0))
+        self.assertLess(x["uncertainty/spectral/Y"][-1], 0.01)
+        self.assertGreater(x["uncertainty/spectral/Y"][0], patched["uncertainty/spectral/Y"][0])
+
     def test_seed_multiplets(self):
         for name, s in (("kondo-003", 0.5), ("kondo-004", 1)):
             m = load_problem(PROBLEMS / name).model
