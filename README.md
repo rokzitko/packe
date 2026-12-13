@@ -16,8 +16,9 @@ estimates and executable checks. The model definition is independent of the solv
 | [holstein-001](problems/holstein-001/) | 1 | Anderson–Holstein atom, one vibrational mode | Thermal sidebands and connected displacement response, checked by ED and NRG Ljubljana |
 | [pseudogap-001](problems/pseudogap-001/) | 1 | Resonant level, square-root pseudogap | Continuum thermodynamics, local spectrum and bound states, checked by bath quadrature and NRG Ljubljana |
 | [quench-001](problems/quench-001/) | 1 | Sudden gate shift of the Anderson impurity in `siam-001` | Occupation dynamics, work probabilities and Loschmidt echo, checked with time-dependent NRG Ljubljana |
+| [ssh-001](problems/ssh-001/) | 1 | Resonant level coupled to a dimerized chain | Boundary modes, impurity thermodynamics and local spin response, checked by open-chain ED and NRG Ljubljana |
 
-All eight entries are candidates for scientific review. The two equilibrium
+All nine entries are candidates for scientific review. The two equilibrium
 finite-bath entries [siam-001](problems/siam-001/) and [hund-001](problems/hund-001/)
 contain all many-body energies, thermodynamics, occupations, spectral weights
 and Matsubara Green functions. The [Kanamori dimer](problems/hund-001/) includes
@@ -33,6 +34,8 @@ line at exactly zero energy. The [Anderson–Holstein atom](problems/holstein-00
 provides an infinite-oscillator reference for testing phonon cutoffs.
 The [gate quench](problems/quench-001/) follows the closed system in real time
 and resolves the rare events that enter the Jarzynski equality.
+In the [dimerized chain](problems/ssh-001/), changing the termination reverses
+the sign of the residual impurity entropy while leaving the bulk bands intact.
 
 ## Reproduce the reference
 
@@ -51,6 +54,7 @@ python -m packe verify hund-001
 python -m packe verify holstein-001
 python -m packe verify pseudogap-001
 python -m packe verify quench-001
+python -m packe verify ssh-001
 python -m unittest discover -s tests -v
 ```
 
@@ -69,6 +73,8 @@ For `pseudogap-001` it evaluates the finite-band resolvent and thermodynamic
 spectral shift, then checks them against an independent 704-level bath.
 For `quench-001` it checks the forward and reverse work distributions and
 compares both time traces with direct propagation in the full Fock space.
+For `ssh-001` it solves the semi-infinite chain at both terminations and
+compares the results with diagonalization of 97- and 98-site baths.
 
 To generate a separate copy of the exact-diagonalization reference and verify it:
 
@@ -154,6 +160,14 @@ lines and 122 time points per direction without state truncation.
 python -m packe verify quench-001 --nrg --report runs/quench-check.json
 ```
 
+For `ssh-001`, `nrginit++` and `nrg` solve [four pairs of open chains](problems/ssh-001/#nrg-ljubljana)
+with all states retained. The report gives the errors at matched chain lengths
+and the deviations from the semi-infinite reference.
+
+```sh
+python -m packe verify ssh-001 --nrg --report runs/ssh-check.json
+```
+
 ## Check another solver
 
 For `siam-001`, `holstein-001` and `pseudogap-001`, supply the electronic Green functions in
@@ -191,7 +205,7 @@ matrix element in order `00 01 10 11`, first for spin up, then for spin down.
 python -m packe compare hund-001 dimer.dat --atol 1e-10
 ```
 
-For continuum thermodynamics, provide the three columns `T/D S_imp Tchi_imp` in
+For the flat bands and the pseudogap, provide the three columns `T/D S_imp Tchi_imp` in
 decreasing temperature order: all 11 temperatures for [siam-002](problems/siam-002/)
 or all 12 for [kondo-001](problems/kondo-001/) and [pseudogap-001](problems/pseudogap-001/).
 Omit the separate low-temperature diagnostics and zero-temperature limits.
@@ -228,6 +242,16 @@ comparison applies `--atol` to $W$ and $\ln p$ so it tests the small probabiliti
 ```sh
 python -m packe compare quench-001 dynamics.dat --atol 1e-12
 python -m packe compare quench-001 work.dat --atol 1e-10
+```
+
+For [ssh-001](problems/ssh-001/#comparing-another-solver), use
+`end T S_imp Tchi_imp Tchi_loc` for thermodynamics or `end nu chi_loc` for
+the local spin response, including the static value. Give the weak-first
+block (0) before the strong-first block (1). Separate tables test the gap
+poles, continuum spectrum and Matsubara hybridization and Green function.
+
+```sh
+python -m packe compare ssh-001 spin.dat --atol 1e-10
 ```
 
 ## Reference policy

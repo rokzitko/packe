@@ -1,0 +1,171 @@
+{
+  "id": "ssh-001",
+  "revision": 1,
+  "problem_sha256": "572d2874761e6f9fee65f89a5964bfa31641434abb003cb57e3edafa16315d14",
+  "reference_sha256": "cc3fe77a74fdda81111d7f11d94e488d9f8e01b6ce9c3456ec5144b5be7edcda",
+  "datasets_reproduced": 26,
+  "solver_atol": 1e-12,
+  "grid_atol": 1e-13,
+  "bath_sites": [
+    97,
+    98
+  ],
+  "chain_max_abs_error": {
+    "bath/edge_weight": 4.440892098500626e-16,
+    "thermo/S_imp": 6.8833827526759706e-15,
+    "thermo/Tchi_imp": 5.134781488891349e-16,
+    "thermo/Tchi_loc": 1.249000902703301e-16,
+    "poles/omega": 5.551115123125783e-17,
+    "poles/weight": 7.771561172376096e-16,
+    "green/Delta": 1.6680653908556425e-16,
+    "green/up": 3.540774593714954e-15,
+    "green/down": 3.540774593714954e-15,
+    "spin/chi": 2.220446049250313e-15,
+    "spin/elastic": 6.938893903907228e-18
+  },
+  "nrg": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "runs": 8,
+    "inputs_sha256": "ae007b3420721480b0275a5c34c34b76baacafeea4563a084f6a710462cc9914",
+    "T": 0.05,
+    "max_ground_splitting": 1.2493363364876417e-14,
+    "convergence": {
+      "weak": [
+        {
+          "bath_sites": 3,
+          "thermo": {
+            "S_imp": -1.1835629449232996,
+            "Tchi_imp": -0.11622096967646153,
+            "Tchi_loc": 0.02784246789770728
+          },
+          "matched_max_abs_error": {
+            "lines/energy": 9.992007221626409e-16,
+            "lines/weight": 1.0547118733938987e-15,
+            "green/up": 3.548917462036824e-15,
+            "spin/chi": 6.661338147750939e-16,
+            "spin/elastic": 2.0816681711721685e-17,
+            "thermo/S_imp": 0.0,
+            "thermo/Tchi_imp": 1.2628786905111156e-15,
+            "thermo/Tchi_loc": 3.8163916471489756e-17
+          },
+          "continuum_max_abs_error": {
+            "poles/omega": 0.0020261193413626533,
+            "poles/weight": 0.00297533647455972,
+            "green/up": 0.014584847722415306,
+            "spin/chi": 0.0031045657890816925,
+            "spin/elastic": 0.001204095501077078,
+            "thermo/S_imp": 0.006797496534901137,
+            "thermo/Tchi_imp": 0.0003558806028809425,
+            "thermo/Tchi_loc": 0.00015522828945401315
+          },
+          "max_shell_error": {
+            "SIAM": 4.440892098500626e-16,
+            "CLEAN": 1.304512053934559e-15
+          }
+        },
+        {
+          "bath_sites": 5,
+          "thermo": {
+            "S_imp": -1.17770482010109,
+            "Tchi_imp": -0.1159147770852252,
+            "Tchi_loc": 0.027982668830607543
+          },
+          "matched_max_abs_error": {
+            "lines/energy": 3.747002708109903e-15,
+            "lines/weight": 2.1649348980190553e-15,
+            "green/up": 2.0429033310499314e-14,
+            "spin/chi": 1.199040866595169e-14,
+            "spin/elastic": 2.4494295480792516e-15,
+            "thermo/S_imp": 8.881784197001252e-15,
+            "thermo/Tchi_imp": 1.457167719820518e-15,
+            "thermo/Tchi_loc": 1.1934897514720433e-15
+          },
+          "continuum_max_abs_error": {
+            "poles/omega": 0.00027981187627992843,
+            "poles/weight": 0.0006968245117784932,
+            "green/up": 0.0014688875595383344,
+            "spin/chi": 0.00030054713108684794,
+            "spin/elastic": 0.00011692708516588407,
+            "thermo/S_imp": 0.0009393717126915391,
+            "thermo/Tchi_imp": 4.968801164460801e-05,
+            "thermo/Tchi_loc": 1.5027356553749122e-05
+          },
+          "max_shell_error": {
+            "SIAM": 9.2148511043888e-15,
+            "CLEAN": 2.0261570199409107e-15
+          }
+        }
+      ],
+      "strong": [
+        {
+          "bath_sites": 4,
+          "thermo": {
+            "S_imp": 1.3862301678127855,
+            "Tchi_imp": 0.12499876242422327,
+            "Tchi_loc": 0.10249193838298193
+          },
+          "matched_max_abs_error": {
+            "lines/energy": 3.219646771412954e-15,
+            "lines/weight": 4.107825191113079e-15,
+            "green/up": 5.4422242406436376e-14,
+            "spin/chi": 2.1715962361668062e-13,
+            "spin/elastic": 1.929567616798522e-13,
+            "thermo/S_imp": 2.220446049250313e-16,
+            "thermo/Tchi_imp": 1.3475331961387838e-14,
+            "thermo/Tchi_loc": 2.0761170560490427e-14
+          },
+          "continuum_max_abs_error": {
+            "poles/omega": 0.0,
+            "poles/weight": 0.001221001220997664,
+            "green/up": 0.0061854869333393125,
+            "spin/chi": 0.0036181121825999973,
+            "spin/elastic": 0.005430445183475241,
+            "thermo/S_imp": 6.580431939795517e-05,
+            "thermo/Tchi_imp": 1.624790397447562e-06,
+            "thermo/Tchi_loc": 0.00018090560912009668
+          },
+          "max_shell_error": {
+            "SIAM": 2.0761170560490427e-14,
+            "CLEAN": 5.828670879282072e-16
+          }
+        },
+        {
+          "bath_sites": 6,
+          "thermo": {
+            "S_imp": 1.3861856147198612,
+            "Tchi_imp": 0.12499772464586252,
+            "Tchi_loc": 0.10232904268922863
+          },
+          "matched_max_abs_error": {
+            "lines/energy": 1.2434497875801753e-14,
+            "lines/weight": 5.551115123125783e-16,
+            "green/up": 2.294842660407984e-13,
+            "spin/chi": 8.304468224196171e-14,
+            "spin/elastic": 9.769962616701378e-15,
+            "thermo/S_imp": 4.440892098500626e-16,
+            "thermo/Tchi_imp": 1.4377388168895777e-14,
+            "thermo/Tchi_loc": 1.2170819907453279e-14
+          },
+          "continuum_max_abs_error": {
+            "poles/omega": 0.0,
+            "poles/weight": 0.00013550135501416705,
+            "green/up": 0.0006239182279150768,
+            "spin/chi": 0.00036019830749633996,
+            "spin/elastic": 0.0006023339388976368,
+            "thermo/S_imp": 2.1251226473673057e-05,
+            "thermo/Tchi_imp": 5.870120367013065e-07,
+            "thermo/Tchi_loc": 1.8009915366795637e-05
+          },
+          "max_shell_error": {
+            "SIAM": 1.4377388168895777e-14,
+            "CLEAN": 1.6375789613221059e-15
+          }
+        }
+      ]
+    }
+  }
+}

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import continuum, holstein, hund, junction, nrg, pseudogap, quench, siam, triqs
+from . import continuum, holstein, hund, junction, nrg, pseudogap, quench, siam, ssh, triqs
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
@@ -28,6 +28,9 @@ def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
     rows = np.loadtxt(path, ndmin=2)
+    if "bath/first" in data:
+        compare_ssh(rows, data, atol)
+        return
     if "dynamics/time" in data:
         compare_quench(rows, data, atol)
         return
@@ -68,6 +71,41 @@ def compare_table(path, data, atol):
         values = blocks[:, i]
         error = max_error(spin, values, data[f"green/{spin}"][start:], atol)
         print(f"{spin}: max |delta G| = {error:.6g} over {len(omega)} frequencies")
+
+
+def compare_ssh(rows, data, atol):
+    if rows.shape[1] == 2:
+        # Both signed poles of the weak-first bath, then the strong-first zero mode.
+        for key, values in zip(("poles/omega", "poles/weight"), rows.T):
+            error = max_error(key, values, data[key], atol)
+            print(f"{key}: max absolute error = {error:.6g}")
+        return
+    start = 0
+    if rows.shape[1] == 3:
+        grid = "spin/omega"
+        values = {"spin/chi": rows[:, 2]}
+    elif rows.shape[1] == 4:
+        grid = "spectral/omega"
+        values = {"spectral/Gamma": rows[:, 2], "spectral/A": rows[:, 3]}
+    elif rows.shape[1] == 5:
+        grid = "thermo/T"
+        values = {f"thermo/{k}": col for k, col in zip(ssh.THERMAL, rows[:, 2:].T)}
+    elif rows.shape[1] == 6:
+        grid = "green/omega"
+        if np.all(rows[:, 1] > 0):
+            start = len(data[grid]) // 2
+        values = {"green/Delta": rows[:, 2] + 1j * rows[:, 3], "green/up": rows[:, 4] + 1j * rows[:, 5]}
+    else:
+        raise ValueError("Expected 2 to 6 columns for SSH end-level data")
+    axis = data[grid][start:]
+    max_error("termination", rows[:, 0], np.repeat([0, 1], len(axis)), 0)
+    if grid == "thermo/T":
+        continuum.check_temperatures(rows[:, 1], np.tile(axis, 2))
+    else:
+        max_error(grid, rows[:, 1], np.tile(axis, 2), GRID_ATOL)
+    for key, actual in values.items():
+        error = max_error(key, actual.reshape(2, len(axis)), data[key][:, start:], atol)
+        print(f"{key}: max absolute error = {error:.6g} over both terminations")
 
 
 def compare_quench(rows, data, atol):
@@ -160,6 +198,8 @@ def check(problem, args):
             print(f"NRG Ljubljana: primary series reproduced, max absolute error {error:.6g}")
     elif isinstance(problem.model, Pseudogap):
         check_pseudogap(problem, args, data, report)
+    elif isinstance(problem.model, ssh.SSH):
+        check_ssh(problem, args, data, report)
     else:
         check_discrete(problem, args, data, report)
     if args.report:
@@ -188,6 +228,35 @@ def check_pseudogap(problem, args, data, report):
             print(
                 f"NRG Ljubljana ({name}): max |delta S_imp| = {errors['S_imp']:.6g}, "
                 f"max |delta Tchi_imp| = {errors['Tchi_imp']:.6g}"
+            )
+
+
+def native_directory(work):
+    work.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(prefix="nrg-", dir=work))
+    print(f"NRG Ljubljana inputs, logs and outputs: {directory}", flush=True)
+    return directory
+
+
+def check_ssh(problem, args, data, report):
+    print(f"{problem.id} r{problem.revision}: reproduced all {len(data)} datasets")
+    chain = ssh.diagonalize(problem.model)
+    errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in chain.items()}
+    report["bath_sites"] = ssh.LONG_CHAINS
+    report["chain_max_abs_error"] = errors
+    print(
+        f"Open chains: max |delta S_imp| = {errors['thermo/S_imp']:.6g}, "
+        f"max |delta chi_loc| = {errors['spin/chi']:.6g}"
+    )
+    if args.nrg:
+        result = nrg.run_ssh(problem.model, data, native_directory(Path("runs") / problem.id))
+        report["nrg"] = result
+        for end, checks in result["convergence"].items():
+            matched = max(max(row["matched_max_abs_error"].values()) for row in checks)
+            errors = checks[-1]["continuum_max_abs_error"]
+            print(
+                f"NRG Ljubljana ({end} first): matched-chain max error = {matched:.6g}, "
+                f"longer chain vs continuum: |delta S_imp| = {errors['thermo/S_imp']:.6g}"
             )
 
 
@@ -224,10 +293,7 @@ def check_discrete(problem, args, data, report):
         )
     work = Path("runs") / problem.id
     if args.nrg:
-        work.mkdir(parents=True, exist_ok=True)
-        directory = Path(tempfile.mkdtemp(prefix="nrg-", dir=work))
-        print(f"NRG Ljubljana inputs, logs and outputs: {directory}", flush=True)
-        result = run(problem.model, data, directory)
+        result = run(problem.model, data, native_directory(work))
         report["nrg"] = result
         if isinstance(problem.model, quench.Gate):
             for name, checks in result["directions"].items():
@@ -296,7 +362,10 @@ def main():
         help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001, holstein-001, pseudogap-001), "
         "omega A_per_spin (pseudogap-001), "
         "nu ReChi_X ImChi_X (holstein-001), "
-        "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), T S_imp Tchi_imp (continuum), "
+        "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), "
+        "T S_imp Tchi_imp (siam-002, kondo-001, pseudogap-001), "
+        "pole weight or end followed by T S_imp Tchi_imp Tchi_loc / omega Gamma A / "
+        "omega_n ReDelta ImDelta ReG ImG / nu chi_loc (ssh-001; 0 weak first, 1 strong first), "
         "direction t n_up n_down double ReG ImG echo / direction W p (quench-001; 0 forward, 1 reverse; "
         "work tolerance applies to W and log p), "
         "or phi gap RePair ImPair current / phi omega ReG11 ImG11 ... ReG22 ImG22 (sc-001)",

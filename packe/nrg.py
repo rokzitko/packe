@@ -1,5 +1,6 @@
 """Run native NRG Ljubljana and check untruncated finite systems."""
 
+import json
 import math
 import os
 import platform
@@ -10,7 +11,7 @@ from hashlib import sha256
 
 import numpy as np
 
-from . import holstein, quench
+from . import holstein, quench, ssh, thermo
 from .hund import Dimer
 from .reference import GRID_ATOL, SOLVER_ATOL, max_error
 
@@ -642,5 +643,209 @@ def run_holstein(model, reference, directory):
         "spectator_degeneracy": 16,
         "frequencies_per_spin": model.n_iw,
         "bosonic_frequencies": model.n_iw,
+        "convergence": convergence,
+    }
+
+
+def _ssh_inputs(model, i, length, system):
+    # These are physical bonds, not a discretized continuum. Lambda and
+    # betabar only set the intermediate energy and temperature scales.
+    beta = float(model.beta)
+    betabar = beta * 2 ** (1 - length / 2) / (2 * math.log(2))
+    extra = "[extra]\ndelta=0\nU=0\nGamma=-1\n\n" if system == "SIAM" else ""
+    param = f"""{extra}[param]
+model={system}
+symtype=QS
+band=manual
+bandrescale=1
+discretization=Z
+tri=manual
+Lambda=2
+z=1
+Ninit=0
+Nmax={length - 1}
+keep={4 ** (length + 1)}
+keepenergy=-1
+keepmin=0
+safeguard=0
+fixeps=1e-12
+calc0=true
+betabar={betabar:.17g}
+prec_td=17
+width_td=25
+diag=dsyev
+diagratio=1
+diag_mode=serial
+data_has_rescaled_energies=false
+done=true
+dumpflow=1
+"""
+    if system == "SIAM":
+        param += f"""ops=I A_d sigma_d
+specd=A_d-A_d
+spect=sigma_d-sigma_d
+specchit=sigma_d-sigma_d
+chitp_ratio=1
+T={1 / beta:.17g}
+fdmmats=true
+fdm_cutoff=0
+mats={model.n_iw}
+prec_xy=17
+broaden=false
+savebins=true
+fdm=true
+fdmgt=true
+emin=1e-9
+emax=10
+bins=1000
+discard_trim=0
+discard_immediately=0
+"""
+    return {
+        "param": param,
+        "theta.dat": f"{math.pi * float(model.V) ** 2:.17g}\n",
+        "xi.dat": "".join(f"{x:.17g}\n" for x in model.bonds(i, length)) + "0\n",
+        "zeta.dat": "0\n" * length,
+    }
+
+
+def _ssh_shells(model, i, length, system, directory):
+    bonds = model.bonds(i, length)
+    prefix = [float(model.V)] if system == "SIAM" else []
+    flow = json.loads((directory / "flow.json").read_text())
+    max_error("physical hoppings", flow["chain"]["xi"], [[*bonds, 0]], 0)
+    max_error("onsite energies", flow["chain"]["zeta"], np.zeros((1, length)), 0)
+    records = [json.loads(line) for line in (directory / "flow.jsonl").read_text().splitlines()]
+    if len(records) != length or any(
+        r["N"] != j or r["nkept_states"] != 4 ** (j + 1 + len(prefix)) for j, r in enumerate(records)
+    ):
+        raise ValueError(f"{directory}: missing or truncated SSH shell")
+    # An odd number of sites gives a zero orbital: empty, singly occupied
+    # (doublet), or full. Check this independently of the lowest spectral bin.
+    splitting = 0.0
+    for r in records:
+        odd = (r["N"] + 1 + len(prefix)) % 2
+        sectors = [[-1, 1], [0, 2], [1, 1]] if odd else [[0, 1]]
+        if sorted(row[1] for row in r["levels"]) != sectors:
+            raise ValueError(f"{directory}: unexpected ground multiplets at shell {r['N']}")
+        excitation = [r["omega"] * row[0] for row in r["levels"]]
+        splitting = max(
+            splitting, max_error("ground splitting", excitation, np.zeros(len(sectors)), SOLVER_ATOL)
+        )
+    td = np.loadtxt(directory / "td", ndmin=2)
+    if td.shape != (length, 9):
+        raise ValueError(f"{directory}: unexpected QS thermodynamics table")
+    T = 2 ** (np.arange(length - 1, -1, -1) / 2) / float(model.beta)
+    max_error("shell temperatures", td[:, 0], T, GRID_ATOL)
+    traces = [thermo.host(prefix + bonds[:j], t, paired=True) for j, t in enumerate(T)]
+    values = td[:, [-1, 1]]
+    error = max_error(f"{system} shell traces", values, traces, SOLVER_ATOL)
+    if prefix:
+        grid, local = np.loadtxt(directory / "chit_CHIT_dens_sigma_d-sigma_d.dat")[::-1].T
+        max_error("CHIT temperatures", grid, T, GRID_ATOL)
+        expected = [t * ssh.response(*ssh.levels(prefix + bonds[:j]), t)[0] for j, t in enumerate(T)]
+        error = max(error, max_error("shell Tchi_loc", local, expected, SOLVER_ATOL))
+        values = np.column_stack((values, local))
+    return values[-1], error, splitting
+
+
+def _ssh_spectra(directory, energy, beta):
+    """Resolve the nonoverlapping fermion lines and the elastic spin weight."""
+    x, p = np.fromfile(directory / "spec_FDM_dens_A_d-A_d.bin").reshape(-1, 2).T
+    max_error("fermion sum", p.sum(), 1, SOLVER_ATOL)
+    positions, masses = [], []
+    for level in energy:
+        # Linear interpolation in log |omega| preserves the logarithmic
+        # centroid. An exact zero is deposited in the two innermost bins.
+        if abs(level) < SOLVER_ATOL:
+            mask = abs(x) == 1e-9
+            positions.append(0.0)
+        else:
+            mask = (x * level > 0) & (abs(np.log10(abs(x / level))) <= 0.001)
+            if p[mask].sum() <= 0:
+                raise ValueError(f"{directory}: missing fermion line near {level}")
+            center = np.average(np.log(abs(x[mask])), weights=p[mask])
+            positions.append(math.copysign(math.exp(center), level))
+        masses.append(p[mask].sum())
+    x, p = np.fromfile(directory / "spin_FDMgt_dens_sigma_d-sigma_d.bin").reshape(-1, 2).T
+    max_error("equal-time local spin variance", p.sum(), 1 / 8, SOLVER_ATOL)
+    return np.array(positions), np.array(masses), beta * p[abs(x) == 1e-9].sum()
+
+
+def _ssh_compare(model, reference, i, length, directory, full, clean):
+    beta = float(model.beta)
+    e, w = ssh.levels([float(model.V), *model.bonds(i, length)])
+    energy, weight, elastic = _ssh_spectra(directory, e, beta)
+    green = _matsubara(
+        directory / "spec_FDMmats_dens_A_d-A_d.dat", reference["green/omega"][model.n_iw :]
+    )
+    chi = -_matsubara(directory / "spin_FDMmats_dens_sigma_d-sigma_d.dat", reference["spin/omega"])
+    finite = ssh.open_chain(model, i, length)
+    # The finite chain also has elastic contributions from its band levels.
+    diagonal = beta / 8 * np.sum((w / np.cosh(beta * e / 2)) ** 2)
+    matched = {
+        "lines/energy": max_error("lines", energy, e, SOLVER_ATOL),
+        "lines/weight": max_error("masses", weight, w, SOLVER_ATOL),
+        "green/up": max_error("G", green, finite["green/up"][model.n_iw :], SOLVER_ATOL),
+        "spin/chi": max_error("chi", chi, finite["spin/chi"], SOLVER_ATOL),
+        "spin/elastic": max_error("elastic", elastic, diagonal, SOLVER_ATOL),
+    }
+    inside = abs(e) < float(model.strong) - float(model.weak)
+    selected = reference["poles/termination"] == i
+    errors = {
+        "poles/omega": max_error("poles", energy[inside], reference["poles/omega"][selected]),
+        "poles/weight": max_error("residues", weight[inside], reference["poles/weight"][selected]),
+        "green/up": max_error("G", green, reference["green/up"][i, model.n_iw :]),
+        "spin/chi": max_error("chi", chi, reference["spin/chi"][i]),
+        "spin/elastic": max_error("elastic", elastic, reference["spin/elastic"][i]),
+    }
+    observables = dict(zip(ssh.THERMAL, full - np.r_[clean, 0]))
+    for name, value in observables.items():
+        key = f"thermo/{name}"
+        matched[key] = max_error(name, value, finite[key][model.thermal_index], SOLVER_ATOL)
+        errors[key] = max_error(name, value, reference[key][i, model.thermal_index])
+    return {
+        "bath_sites": length,
+        "thermo": observables,
+        "matched_max_abs_error": matched,
+        "continuum_max_abs_error": errors,
+    }
+
+
+def run_ssh(model, reference, directory):
+    """Two lengths per termination, each with a host ending on the same strong bond."""
+    inputs = sha256()
+    versions = None
+    splitting = 0.0
+    convergence = {}
+    for i, end in enumerate(ssh.ENDS):
+        convergence[end] = []
+        for length in (3 + i, 5 + i):
+            pair = directory / end / str(length)
+            rows, errors = {}, {}
+            for system in ("SIAM", "CLEAN"):
+                work = pair / system
+                work.mkdir(parents=True)
+                info = execute(_ssh_inputs(model, i, length, system), work)
+                for tool in info["versions"]:
+                    if "WARNING:" in (work / f"{tool}.log").read_text():
+                        raise ValueError(f"{work}: check warnings in {tool}.log")
+                for _, digest in sorted(info.pop("input_sha256").items()):
+                    inputs.update(digest.encode())
+                if versions is not None and info != versions:
+                    raise ValueError(f"{work}: inconsistent solver or platform")
+                versions = info
+                rows[system], errors[system], gap = _ssh_shells(model, i, length, system, work)
+                splitting = max(splitting, gap)
+            result = _ssh_compare(
+                model, reference, i, length, pair / "SIAM", rows["SIAM"], rows["CLEAN"]
+            )
+            convergence[end].append({**result, "max_shell_error": errors})
+    return {
+        **versions,
+        "runs": 8,
+        "inputs_sha256": inputs.hexdigest(),
+        "T": 1 / float(model.beta),
+        "max_ground_splitting": splitting,
         "convergence": convergence,
     }

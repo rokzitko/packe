@@ -13,7 +13,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import holstein, hund, junction, pseudogap, quench, siam
+from . import holstein, hund, junction, pseudogap, quench, siam, ssh
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
@@ -124,7 +124,14 @@ class Problem:
     title: str
     specification: str
     model: (
-        siam.Star | hund.Dimer | junction.Junction | holstein.Atom | quench.Gate | Pseudogap | Continuum
+        siam.Star
+        | hund.Dimer
+        | junction.Junction
+        | holstein.Atom
+        | quench.Gate
+        | ssh.SSH
+        | Pseudogap
+        | Continuum
     )
 
     @property
@@ -146,6 +153,7 @@ def load_problem(directory):
         "siam-flat-symmetric/v1": FlatBand,
         "kondo-flat-2ch/v1": TwoChannelKondo,
         "resonant-level-pseudogap/v1": Pseudogap,
+        "resonant-level-ssh/v1": ssh.SSH,
     }
     if spec["model"] in continuum and spec["energy_unit"] == "D":
         model = continuum[spec["model"]].from_parameters(spec["parameters"])
@@ -173,7 +181,7 @@ def load_problem(directory):
 
 
 def _unit(key, model):
-    unit = "D" if isinstance(model, Pseudogap) else "E_star"
+    unit = "D" if isinstance(model, (Pseudogap, ssh.SSH)) else "E_star"
     energies = (
         "levels/energy",
         "levels/gap",
@@ -182,13 +190,24 @@ def _unit(key, model):
         "thermo/F",
         "thermo/T",
         "green/Delta",
+        "bath/first",
+        "spectral/Gamma",
         "work/delta_F",
         "work/mean",
         "work/dissipated",
     )
     if key in energies or key.endswith("/omega"):
         return unit
-    if key in ("green/up", "green/down", "green/nambu", "phonon/chi", "spectral/G_ret", "spectral/A"):
+    if key in (
+        "green/up",
+        "green/down",
+        "green/nambu",
+        "phonon/chi",
+        "spectral/G_ret",
+        "spectral/A",
+        "spin/chi",
+        "spin/elastic",
+    ):
         return f"1/{unit}"
     if key == "phase/phi":
         return "rad"
@@ -202,6 +221,8 @@ def _unit(key, model):
 
 
 def _solver(model):
+    if isinstance(model, ssh.SSH):
+        return ssh
     if isinstance(model, quench.Gate):
         return quench
     if isinstance(model, Pseudogap):
@@ -226,6 +247,8 @@ def _evaluate(model):
     values, changes = {}, {}
     integer_data = (
         "green/index",
+        "spin/index",
+        "poles/termination",
         "phonon/index",
         "spectral/sideband",
         "levels/N_up",
@@ -287,6 +310,8 @@ def _identity(problem):
         method = "continuum resolvent and spectral shift (square-root pseudogap)"
     elif isinstance(problem.model, quench.Gate):
         method = "full ED (star basis, sudden gate quench)"
+    elif isinstance(problem.model, ssh.SSH):
+        method = "semi-infinite SSH chain (surface resolvent, spectral shift and local spin response)"
     return {
         "format": FORMAT,
         "id": problem.id,
