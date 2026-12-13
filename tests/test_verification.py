@@ -10,8 +10,21 @@ from pathlib import Path
 import h5py
 import numpy as np
 
+from packe import sweep
 from packe.__main__ import compare_table
 from packe.reference import PROBLEMS, SOLVER_ATOL, load_problem, verify
+
+
+class SweepVerification(unittest.TestCase):
+    def test_subpicounit_changes_to_resolution_and_exact_limits(self):
+        for name, key, index in (("kondo-005", "resolved/eta", 0), ("siam-008", "bethe/Gamma_chi", ())):
+            with self.subTest(key=key), tempfile.TemporaryDirectory() as work:
+                problem = load_problem(PROBLEMS / name)
+                path = shutil.copy(problem.directory / "reference.h5", work)
+                with h5py.File(path, "r+") as h:
+                    h[key][index] += 4e-13
+                with self.assertRaisesRegex(ValueError, key):
+                    sweep.verify(problem, path)
 
 
 class Verification(unittest.TestCase):

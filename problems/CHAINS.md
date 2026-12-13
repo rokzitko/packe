@@ -61,7 +61,10 @@ python -m packe verify "$id" --reference "runs/$id.h5"
 ```
 
 Replace `id` by the desired entry. Offline verification checks input
-digests and repeats the reduction. `--nrg` repeats the primary calculations
+digests and repeats the reduction. It checks all positive physical grids,
+including the spectral resolution, to relative tolerance $10^{-13}$;
+the analytical limits and Bethe-ansatz precision estimates must match
+exactly in binary64. `--nrg` repeats the primary calculations
 and compares the archived native arrays at absolute tolerance $10^{-8}$.
 Generation runs all series. Supply `--from-runs <directory>` to `generate`
 to reuse the printed sweep directory. Inputs and original logs stay in

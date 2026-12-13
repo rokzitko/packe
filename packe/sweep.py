@@ -13,6 +13,18 @@ import numpy as np
 from . import continuum, nrg
 from .reference import FORMAT, max_error
 
+GRIDS = {
+    "thermo/T",
+    "thermo/T_over_Gamma",
+    "transport/T",
+    "spectral/omega",
+    "resolved/eta",
+    "bins/energy_grid",
+    "bath/Gamma",
+    "bath/Gamma_0",
+    "bath/Delta",
+}
+
 
 def _digest(files):
     return {name: sha256(text.encode()).hexdigest() for name, text in files.items()}
@@ -148,18 +160,19 @@ def verify(problem, path):
         for key in keys:
             ds = archive[key]
             expected = values.get(key)
+            exact = key.startswith(("limits/", "bethe/", "uncertainty/bethe/"))
             if ds.dtype != (np.complex128 if np.iscomplexobj(expected) else np.float64):
                 raise ValueError(f"{key}: wrong type")
             for name, value in _metadata(model, key, values).items():
                 if name == "estimated_abs_error":
-                    max_error(key, ds.attrs[name], value, 1e-12)
+                    max_error(key, ds.attrs[name], value, 0 if exact else 1e-12)
                 elif ds.attrs[name] != value:
                     raise ValueError(f"{key}: inconsistent {name}")
             if expected is not None:
-                if key.endswith(("/T", "/omega", "/energy_grid")):
+                if key in GRIDS:
                     continuum.check_temperatures(ds[()], expected, label=key)
                 else:
-                    max_error(key, ds[()], expected, 0 if key.startswith("limits/") else 1e-12)
+                    max_error(key, ds[()], expected, 0 if exact else 1e-12)
     return (
         values,
         {"runs": len(tasks), **report},
