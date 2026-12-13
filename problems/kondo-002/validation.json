@@ -1,0 +1,147 @@
+{
+  "id": "kondo-002",
+  "revision": 1,
+  "problem_sha256": "c491917724c29a797ca41d09f1008d7b602dccffce4524220ddc04136311c0a4",
+  "reference_sha256": "674208d3ae75260f0b28f6655778a27618150408331beda3144bcba89710cf15",
+  "nrg": {
+    "inputs_sha256": "8a59cc0843482f63c909e8c41f419ebb9508f78a536fac2ba50317c5971bd32b",
+    "platform": "Darwin arm64",
+    "versions": {
+      "instantiate": "instantiate 2026.12",
+      "nrg": "nrg 2026.12"
+    }
+  },
+  "study": {
+    "runs": 32,
+    "twists": [
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1.0
+    ],
+    "bins_per_decade": 500,
+    "alpha": {
+      "primary": 0.3,
+      "narrow": 0.22,
+      "wide": 0.4
+    },
+    "series": {
+      "primary": {
+        "Lambda": 3.1622776601683795,
+        "Nmax": 37,
+        "keep": 8000,
+        "keepenergy": 14,
+        "target_beta": 1.8,
+        "goodE": 1.6,
+        "max_error": {
+          "relative_xi": 9.992007221626409e-16,
+          "electron_sum": 0.03502454160966262,
+          "seed_transport": 2.220446049250313e-16
+        }
+      },
+      "finer": {
+        "Lambda": 2.154434690031884,
+        "Nmax": 54,
+        "keep": 8000,
+        "keepenergy": 10,
+        "target_beta": 1.8,
+        "goodE": 1.6,
+        "max_error": {
+          "relative_xi": 6.661338147750939e-16,
+          "electron_sum": 0.06906828188364944,
+          "seed_transport": 1.1102230246251565e-16
+        }
+      },
+      "fewer": {
+        "Lambda": 3.1622776601683795,
+        "Nmax": 37,
+        "keep": 8000,
+        "keepenergy": 13,
+        "target_beta": 1.8,
+        "goodE": 1.6,
+        "max_error": {
+          "relative_xi": 9.992007221626409e-16,
+          "electron_sum": 0.03502418136162344,
+          "seed_transport": 2.220446049250313e-16
+        }
+      },
+      "window": {
+        "Lambda": 3.1622776601683795,
+        "Nmax": 36,
+        "keep": 8000,
+        "keepenergy": 14,
+        "target_beta": 2.3,
+        "goodE": 2.0,
+        "max_error": {
+          "relative_xi": 9.992007221626409e-16,
+          "electron_sum": 0.02865690279268107,
+          "seed_transport": 2.220446049250313e-16
+        }
+      }
+    },
+    "max_estimated_abs_error": {
+      "spectral/X": 0.19543301873921537,
+      "spectral/Y": 0.11256920129845518,
+      "transport/X": 0.06198863016167877,
+      "transport/Y": 0.005063832375889074
+    },
+    "boundary": {
+      "T": 1e-09,
+      "S_one_exact": 0,
+      "Y_exact": 0.5,
+      "series": {
+        "primary": {
+          "X": 0.500090741435471,
+          "Y": 0.4999652044770849,
+          "abs_Y_minus_half": 3.479552291507648e-05,
+          "abs_X_plus_Y_minus_one": 5.594591255597692e-05,
+          "one_minus_2Y": 6.959104583015296e-05,
+          "Y_drift": 0.00017634345732564505
+        },
+        "finer": {
+          "X": 0.50061605374849,
+          "Y": 0.5001435257190497,
+          "abs_Y_minus_half": 0.00014352571904974187,
+          "abs_X_plus_Y_minus_one": 0.0007595794675396839,
+          "one_minus_2Y": -0.00028705143809948375,
+          "Y_drift": 0.00024092794032704035
+        },
+        "fewer": {
+          "X": 0.49993526012545825,
+          "Y": 0.49984836114892606,
+          "abs_Y_minus_half": 0.00015163885107394304,
+          "abs_X_plus_Y_minus_one": 0.00021637872561575122,
+          "one_minus_2Y": 0.0003032777021478861,
+          "Y_drift": 0.0001530035005313235
+        },
+        "window": {
+          "X": 0.5004792674402443,
+          "Y": 0.5003498031304229,
+          "abs_Y_minus_half": 0.0003498031304228766,
+          "abs_X_plus_Y_minus_one": 0.0008290705706670565,
+          "one_minus_2Y": -0.0006996062608457532,
+          "Y_drift": 0.00018060055139690334
+        }
+      }
+    }
+  },
+  "replay": {
+    "versions": {
+      "instantiate": "instantiate 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "inputs_sha256": "46eb75dbeb8bcf82d0e9b19c8083d9aaa100556bba6826097f763dbecb1887d2",
+    "max_abs_error": {
+      "spectral/X": 0.0,
+      "spectral/Y": 0.0,
+      "transport/X": 0.0,
+      "transport/Y": 0.0
+    },
+    "atol": 1e-08
+  }
+}

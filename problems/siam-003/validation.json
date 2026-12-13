@@ -1,0 +1,105 @@
+{
+  "id": "siam-003",
+  "revision": 1,
+  "problem_sha256": "920b7598917558c68921917facdf8ba6ecbdea8b4929fff17eb7596254c2e2eb",
+  "reference_sha256": "9e6648444b0e9d28d0e30bb19b8a712f1955341dc919dcc5c6774f5ff03e76ee",
+  "nrg": {
+    "inputs_sha256": "8c6601c5dd673cf83f9bf550d91486d374195694baf43d7edcca9e69e5a7cbbf",
+    "platform": "Darwin arm64",
+    "versions": {
+      "nrg": "nrg 2026.12",
+      "nrginit++": "nrginit++ 2026.12"
+    }
+  },
+  "study": {
+    "runs": 24,
+    "twists": [
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1.0
+    ],
+    "bins_per_decade": 500,
+    "alpha": {
+      "primary": 0.2,
+      "narrow": 0.14,
+      "wide": 0.28
+    },
+    "series": {
+      "primary": {
+        "Lambda": 1.7782794100389228,
+        "Nmax": 72,
+        "keep": 800,
+        "max_error": {
+          "relative_xi": 6.661338147750939e-16,
+          "dd_sum": 3.348432642269472e-13,
+          "spin_sum": 8.604228440844963e-16,
+          "BB_sum": 4.2518766285581933e-13,
+          "Bd_sum": 2.4702462297909733e-15,
+          "spin_moment": 1.53583816497882e-08,
+          "relative_mats_dd": 1.9561881181573426e-06,
+          "relative_mats_spin": 1.8672575070599606e-06
+        }
+      },
+      "coarser": {
+        "Lambda": 2.154434690031884,
+        "Nmax": 54,
+        "keep": 800,
+        "max_error": {
+          "relative_xi": 6.661338147750939e-16,
+          "dd_sum": 4.725109192804666e-13,
+          "spin_sum": 8.049116928532385e-16,
+          "BB_sum": 5.594413821086164e-13,
+          "Bd_sum": 1.9984014443252818e-15,
+          "spin_moment": 1.661873486047405e-08,
+          "relative_mats_dd": 2.1315696538959372e-06,
+          "relative_mats_spin": 1.825848298331323e-06
+        }
+      },
+      "fewer": {
+        "Lambda": 1.7782794100389228,
+        "Nmax": 72,
+        "keep": 500,
+        "max_error": {
+          "relative_xi": 6.661338147750939e-16,
+          "dd_sum": 1.9562129693895258e-13,
+          "spin_sum": 4.163336342344337e-16,
+          "BB_sum": 2.064737270046635e-13,
+          "Bd_sum": 2.4980018054066022e-15,
+          "spin_moment": 1.504479799074865e-08,
+          "relative_mats_dd": 1.9677275138185735e-06,
+          "relative_mats_spin": 1.8263815961816476e-06
+        }
+      }
+    },
+    "max_estimated_abs_error": {
+      "spectral/A": 1.5128664663677212,
+      "spin/B": 6.042066147493756,
+      "resolved/G": 3.243601905206978,
+      "resolved/Sigma": 0.003248929003973057,
+      "spin/chi_static": 4.6026897077048545
+    },
+    "max_dyson_residual": 1.5247472001860678,
+    "max_sigma_residual": 0.0019222969196432984
+  },
+  "replay": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "inputs_sha256": "d7732f037333ee507a3390a203519bc6b09f71a25fbe511bb2e11ea7bf6ea229",
+    "max_abs_error": {
+      "spectral/A": 0.0,
+      "spin/B": 0.0,
+      "resolved/G": 0.0,
+      "resolved/Sigma": 0.0,
+      "spin/chi_static": 0.0
+    },
+    "atol": 1e-08
+  }
+}

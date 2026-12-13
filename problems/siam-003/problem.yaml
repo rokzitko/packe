@@ -1,0 +1,24 @@
+id: siam-003
+revision: 1
+title: Single-particle dynamics and local spin response of the symmetric Anderson impurity
+model: siam-flat-dynamics/v1
+energy_unit: D
+
+# Same Hamiltonian as siam-002. The finite-resolution column uses z=omega+i*eta.
+parameters:
+  D: 1
+  epsilon_d: -0.05
+  U: 0.1
+  Gamma: 0.01
+  h: 0
+  T: 1e-7
+  eta_over_omega: 0.3
+  spectral_grid: [5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4,
+                  1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.2]
+
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  file: nrginit++/models/observables.m
+  fdm_doi: 10.1103/PhysRevLett.99.076402
+  self_energy_doi: 10.1103/PhysRevB.105.245132

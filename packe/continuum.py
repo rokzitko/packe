@@ -346,11 +346,11 @@ def collect(problem, work, series=None):
     return evidence, {**versions, "inputs_sha256": inputs.hexdigest()}
 
 
-def check_temperatures(actual, expected):
+def check_temperatures(actual, expected, *, label="T"):
     """Use a relative grid tolerance even at the lowest temperature."""
     if actual.shape != expected.shape:
-        raise ValueError(f"T: expected {expected.shape}, got {actual.shape}")
-    return max_error("T/T_expected", actual / expected, np.ones_like(expected), GRID_RTOL)
+        raise ValueError(f"{label}: expected {expected.shape}, got {actual.shape}")
+    return max_error(f"{label}/{label}_expected", actual / expected, np.ones_like(expected), GRID_RTOL)
 
 
 def compare_pseudogap(model, data, evidence):

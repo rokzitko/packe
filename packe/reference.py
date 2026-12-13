@@ -13,7 +13,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import holstein, hund, junction, pseudogap, quench, siam, soc, ssh
+from . import flat, holstein, hund, junction, pseudogap, quench, siam, soc, ssh
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
@@ -43,8 +43,11 @@ class FlatBand:
     temperature_indices: tuple[int, ...]
 
     @classmethod
-    def from_parameters(cls, p):
-        if set(p) != {"D", "epsilon_d", "U", "Gamma", "h", "temperature_indices"}:
+    def from_parameters(cls, p, *, dynamics=False):
+        required = {"D", "epsilon_d", "U", "Gamma", "h"}
+        if not dynamics:
+            required.add("temperature_indices")
+        if set(p) != required:
             raise ValueError("Unexpected or missing flat-band SIAM parameters")
         try:
             D, eps, U, gamma, h = (Decimal(p[key]) for key in ("D", "epsilon_d", "U", "Gamma", "h"))
@@ -54,7 +57,8 @@ class FlatBand:
             raise ValueError("Expected finite parameters with positive U and Gamma")
         if D != 1 or 2 * eps != -U or h != 0:
             raise ValueError("Expected a symmetric SIAM in units of D at zero field")
-        return cls(p["U"], p["Gamma"], _temperature_indices(p["temperature_indices"]))
+        indices = () if dynamics else _temperature_indices(p["temperature_indices"])
+        return cls(p["U"], p["Gamma"], indices)
 
 
 @dataclass(frozen=True)
@@ -118,6 +122,55 @@ Continuum = FlatBand | TwoChannelKondo
 
 
 @dataclass(frozen=True)
+class Dynamics:
+    """Positive real frequencies; eta/omega specifies a separate complex-frequency grid."""
+
+    band: Continuum
+    T: str
+    spectral_grid: tuple[str, ...]
+    eta_over_omega: str | None = None
+
+    @property
+    def scattering(self):
+        return isinstance(self.band, TwoChannelKondo)
+
+    @property
+    def free(self):
+        return not self.scattering and Decimal(self.band.U) == 0
+
+    @classmethod
+    def from_parameters(cls, name, parameters):
+        p = parameters.copy()
+        T, grid = p.pop("T"), p.pop("spectral_grid")
+        if not isinstance(grid, list) or not grid:
+            raise ValueError("Expected a nonempty spectral grid")
+        eta = None
+        try:
+            w = list(map(Decimal, grid))
+            if not all(map(isfinite, w)) or not all(a < b for a, b in zip([0, *w], [*w, 1])):
+                raise ValueError("Expected strictly increasing positive in-band energies")
+            if Decimal(T) != Decimal("1e-7") or w[0] < 10 * Decimal(T) or w[-1] > Decimal("0.2"):
+                raise ValueError("Spectral study requires T/D=1e-7 and 10 T <= omega <= 0.2 D")
+            if name == "kondo-flat-2ch-scattering/v1":
+                band = TwoChannelKondo.from_parameters(p)
+                if len(band.temperature_indices) != 18:
+                    raise ValueError("Expected 18 scattering temperatures")
+            else:
+                eta = p.pop("eta_over_omega")
+                if not isfinite(Decimal(eta)) or Decimal(eta) <= 0:
+                    raise ValueError("Expected a positive resolution ratio")
+                if name == "resonant-level-flat/v1":
+                    if p != {"D": "1", "epsilon_d": "0", "U": "0", "Gamma": "0.01", "h": "0"}:
+                        raise ValueError("Expected the symmetric U=0 control with Gamma/D=0.01")
+                    band = FlatBand(p["U"], p["Gamma"], ())
+                else:
+                    band = FlatBand.from_parameters(p, dynamics=True)
+        except InvalidOperation as error:
+            raise ValueError("Invalid spectral parameter") from error
+        return cls(band, T, tuple(grid), eta)
+
+
+@dataclass(frozen=True)
 class Problem:
     directory: Path
     revision: int
@@ -133,6 +186,7 @@ class Problem:
         | ssh.SSH
         | Pseudogap
         | Continuum
+        | Dynamics
     )
 
     @property
@@ -159,6 +213,10 @@ def load_problem(directory):
     if spec["model"] in continuum and spec["energy_unit"] == "D":
         model = continuum[spec["model"]].from_parameters(spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
+    spectra = {"resonant-level-flat/v1", "siam-flat-dynamics/v1", "kondo-flat-2ch-scattering/v1"}
+    if spec["model"] in spectra and spec["energy_unit"] == "D":
+        model = Dynamics.from_parameters(spec["model"], spec["parameters"])
+        return Problem(directory, int(spec["revision"]), spec["title"], text, model)
     discrete = {
         "siam-junction-atomic/v1": junction.Junction,
         "kanamori-dimer-star/v1": hund.Dimer,
@@ -183,7 +241,7 @@ def load_problem(directory):
 
 
 def _unit(key, model):
-    unit = "D" if isinstance(model, (Pseudogap, ssh.SSH)) else "E_star"
+    unit = "D" if isinstance(model, (Pseudogap, ssh.SSH, Dynamics)) else "E_star"
     energies = (
         "levels/energy",
         "levels/gap",
@@ -197,6 +255,8 @@ def _unit(key, model):
         "self_energy/static",
         "bath/first",
         "spectral/Gamma",
+        "poles/offset",
+        "resolved/eta",
         "work/delta_F",
         "work/mean",
         "work/dissipated",
@@ -211,6 +271,8 @@ def _unit(key, model):
         "phonon/chi",
         "spectral/G_ret",
         "spectral/A",
+        "resolved/G",
+        "spin/B",
         "spin/chi",
         "spin/elastic",
     ):
@@ -229,6 +291,8 @@ def _unit(key, model):
 
 
 def _solver(model):
+    if isinstance(model, Dynamics) and model.free:
+        return flat
     if isinstance(model, soc.SpinOrbit):
         return soc
     if isinstance(model, ssh.SSH):
@@ -245,8 +309,8 @@ def _solver(model):
 
 
 def _precision_limit(key, value):
-    # The bound itself is much smaller than the absolute precision budget.
-    if key == "spectral/tail_bound":
+    # These positive scalars are much smaller than the absolute precision budget.
+    if key in ("spectral/tail_bound", "poles/offset", "poles/residue"):
         return PRECISION_LIMIT * float(value)
     return PRECISION_LIMIT
 
@@ -287,6 +351,7 @@ def _evaluate(model):
         "self_energy/moment",
         "self_energy/mixed",
         "spectral/G_ret",
+        "resolved/G",
         "dynamics/amplitude",
         "phase/eta",
         "local/pair",
@@ -341,6 +406,8 @@ def _identity(problem):
         method = "semi-infinite SSH chain (surface resolvent, spectral shift and local spin response)"
     elif isinstance(problem.model, soc.SpinOrbit):
         method = "complex ED (charge and spin-interchange parity, matrix Dyson equation)"
+    elif isinstance(problem.model, Dynamics) and problem.model.free:
+        method = "continuum flat-band resolvent and finite-temperature spin bubble"
     return {
         "format": FORMAT,
         "id": problem.id,

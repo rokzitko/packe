@@ -10,12 +10,27 @@ from pathlib import Path
 
 import numpy as np
 
-from . import continuum, holstein, hund, junction, nrg, pseudogap, quench, siam, soc, ssh, triqs
+from . import (
+    continuum,
+    flat,
+    holstein,
+    hund,
+    junction,
+    nrg,
+    pseudogap,
+    quench,
+    siam,
+    soc,
+    spectra,
+    ssh,
+    triqs,
+)
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
     SOLVER_ATOL,
     Continuum,
+    Dynamics,
     Pseudogap,
     generate,
     load_problem,
@@ -28,6 +43,9 @@ def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
     rows = np.loadtxt(path, ndmin=2)
+    if "resolved/G" in data or "transport/Y" in data:
+        compare_dynamics(rows, data, atol)
+        return
     if "green/matrix" in data:
         compare_soc(rows, data, atol)
         return
@@ -74,6 +92,34 @@ def compare_table(path, data, atol):
         values = blocks[:, i]
         error = max_error(spin, values, data[f"green/{spin}"][start:], atol)
         print(f"{spin}: max |delta G| = {error:.6g} over {len(omega)} frequencies")
+
+
+def compare_dynamics(rows, data, atol):
+    """Keep shell transport, real-axis spectra and finite-resolution values distinct."""
+    columns = rows.shape[1]
+    grid = "spectral/omega"
+    if "transport/Y" in data:
+        if columns != 3:
+            raise ValueError("Expected omega X Y or T X Y for two-channel scattering")
+        if np.all(np.diff(rows[:, 0]) < 0):
+            grid = "transport/T"
+        root = grid.split("/")[0]
+        values = {f"{root}/X": rows[:, 1], f"{root}/Y": rows[:, 2]}
+    elif columns in (2, 3):
+        values = {"spectral/A": rows[:, 1]}
+        if columns == 3:
+            values["spin/B"] = rows[:, 2]
+    elif columns == 4 or (columns == 6 and "resolved/Sigma" in data):
+        continuum.check_temperatures(rows[:, 1], data["resolved/eta"], label="eta")
+        values = {"resolved/G": rows[:, 2] + 1j * rows[:, 3]}
+        if columns == 6:
+            values["resolved/Sigma"] = rows[:, 4] + 1j * rows[:, 5]
+    else:
+        raise ValueError("Expected omega A [B] or omega eta ReG ImG [ReSigma ImSigma]")
+    continuum.check_temperatures(rows[:, 0], data[grid], label=grid)
+    for key, actual in values.items():
+        error = max_error(key, actual, data[key], atol)
+        print(f"{key}: max absolute error = {error:.6g} over {len(rows)} points")
 
 
 def compare_soc(rows, data, atol):
@@ -174,14 +220,22 @@ def compare_junction(rows, data, atol):
 
 def check(problem, args):
     path = args.reference or problem.directory / "reference.h5"
+    dynamics = isinstance(problem.model, Dynamics)
+    if (
+        args.command == "verify"
+        and args.from_runs
+        and not (dynamics and problem.model.free and args.nrg)
+    ):
+        raise ValueError("Use verify --from-runs with rlm-001 --nrg")
     if (
         args.command == "verify"
         and args.triqs
         and not isinstance(problem.model, (siam.Star, hund.Dimer, soc.SpinOrbit))
     ):
         raise ValueError(f"{problem.id} has no associated TRIQS archive")
-    if isinstance(problem.model, Continuum):
-        data, study, info = continuum.verify(problem, path)
+    if isinstance(problem.model, Continuum) or (dynamics and not problem.model.free):
+        method = spectra if dynamics else continuum
+        data, study, info = method.verify(problem, path)
         report = {"nrg": info, "study": study}
     else:
         data = verify(problem, path)
@@ -197,7 +251,9 @@ def check(problem, args):
         "reference_sha256": sha256(path.read_bytes()).hexdigest(),
         **report,
     }
-    if isinstance(problem.model, Continuum):
+    if dynamics:
+        check_dynamics(problem, args, data, report, path)
+    elif isinstance(problem.model, Continuum):
         print(
             f"{problem.id} r{problem.revision}: verified {len(data['thermo/T'])} temperatures "
             "from archived impurity/host pairs"
@@ -223,6 +279,33 @@ def check(problem, args):
         with args.report.open("x", encoding="utf-8") as output:
             json.dump(report, output, indent=2, allow_nan=False)
             output.write("\n")
+
+
+def check_dynamics(problem, args, data, report, path):
+    print(f"{problem.id} r{problem.revision}: verified {len(data['spectral/omega'])} frequencies")
+    if problem.model.free:
+        other = flat.quadrature(problem.model)
+        errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in other.items()}
+        report["quadrature_max_abs_error"] = errors
+        print(f"Bath and spin quadrature: max absolute error {max(errors.values()):.6g}")
+        if args.nrg:
+            work = args.from_runs or spectra.sweep(problem, args.jobs)
+            evidence, info = spectra.collect(problem, work)
+            checks = spectra.calibrate(problem.model, data, evidence)
+            report["nrg"] = {**info, **checks}
+            for key, result in checks["calibration"].items():
+                print(f"{key}: NRG vs exact continuum, max absolute error {result['max_abs_error']:.6g}")
+        return
+    if problem.model.scattering:
+        check = report["study"]["boundary"]
+        row = check["series"]["primary"]
+        print(f"T/D={check['T']:g}: Y={row['Y']:.8f}, 1-2Y={row['one_minus_2Y']:+.6g}")
+    else:
+        print(f"Dyson check: max |delta G| = {report['study']['max_dyson_residual']:.6g}")
+    if args.nrg:
+        report["replay"] = spectra.reproduce(problem, path, args.jobs)
+        error = max(report["replay"]["max_abs_error"].values())
+        print(f"NRG Ljubljana: primary series reproduced, max absolute error {error:.6g}")
 
 
 def check_pseudogap(problem, args, data, report):
@@ -372,9 +455,12 @@ def main():
     commands.add_parser("list", help="list available problems")
     build = commands.add_parser("generate", help="write a new HDF5 reference")
     build.add_argument("--output", type=Path, required=True, help="new file, never overwritten")
-    build.add_argument("--from-runs", type=Path, help="reuse a full NRG sweep for siam-002 or kondo-001")
+    build.add_argument(
+        "--from-runs", type=Path, help="reuse a full NRG thermodynamics or dynamics sweep"
+    )
     test = commands.add_parser("verify", help="verify the reference and check selected solvers")
     test.add_argument("--nrg", action="store_true", help="run the native initializer and nrg from PATH")
+    test.add_argument("--from-runs", type=Path, help="reuse a full rlm-001 calibration sweep with --nrg")
     test.add_argument("--triqs", action="store_true", help="download and cache pinned TRIQS archives")
     test.add_argument("--report", type=Path, help="write a new JSON comparison report")
     compare = commands.add_parser("compare", help="check solver output against a verified reference")
@@ -389,6 +475,8 @@ def main():
         type=Path,
         help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001, holstein-001, pseudogap-001), "
         "omega A_per_spin (pseudogap-001), "
+        "omega A [B_spin] or omega eta ReG ImG [ReSigma ImSigma] (rlm-001, siam-003; Sigma only siam-003), "
+        "omega X Y (increasing) or T X Y (decreasing) for kondo-002, "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), "
         "omega then Re/Im pairs for 4 x 4 matrices in row-major order: G [Sigma [F]] (soc-001), "
@@ -413,12 +501,14 @@ def main():
         if args.command == "generate":
             if args.output.exists():
                 raise FileExistsError(f"{args.output} already exists")
-            if isinstance(problem.model, Continuum):
-                work = args.from_runs or continuum.sweep(problem, args.jobs)
-                continuum.generate(problem, args.output, work)
+            dynamics = isinstance(problem.model, Dynamics) and not problem.model.free
+            if isinstance(problem.model, Continuum) or dynamics:
+                method = spectra if dynamics else continuum
+                work = args.from_runs or method.sweep(problem, args.jobs)
+                method.generate(problem, args.output, work)
             else:
                 if args.from_runs:
-                    raise ValueError("--from-runs applies only to siam-002 and kondo-001")
+                    raise ValueError("generate --from-runs requires an NRG-derived reference")
                 generate(problem, args.output)
             print(f"Wrote {args.output}")
         else:

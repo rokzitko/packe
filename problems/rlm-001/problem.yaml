@@ -1,0 +1,22 @@
+id: rlm-001
+revision: 1
+title: Single-particle and spin spectra of a resonant level in a finite flat band
+model: resonant-level-flat/v1
+energy_unit: D
+
+# U=0 control for siam-003. Gamma is the width per spin.
+parameters:
+  D: 1
+  epsilon_d: 0
+  U: 0
+  Gamma: 0.01
+  h: 0
+  T: 1e-7
+  eta_over_omega: 0.3
+  spectral_grid: [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4,
+                  1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.2]
+
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  discretization_doi: 10.1103/PhysRevB.79.085106
