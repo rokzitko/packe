@@ -1,0 +1,107 @@
+{
+  "id": "kondo-004",
+  "revision": 1,
+  "problem_sha256": "7f0f9de0dc2edbde8b2372446e488ddb0584d91996059065b5094296e12b4db2",
+  "reference_sha256": "ee38f0b066dc9330c51d5bd2acc40e8e00505cef2ec6a34919fca1376db9e821",
+  "nrg": {
+    "platform": "Darwin arm64",
+    "versions": {
+      "nrg": "nrg 2026.12",
+      "nrginit++": "nrginit++ 2026.12"
+    },
+    "inputs_sha256": "8b7ea3216e6f73d073d92552e3fb115e4dff8667ce285e12ac100037200813fb"
+  },
+  "study": {
+    "runs": 32,
+    "series": {
+      "primary": {
+        "Lambda": 2.154434690031884,
+        "keep": 1000,
+        "Nmax": 55,
+        "target_beta": 1.6,
+        "max_error": {
+          "seed": 4.440892098500626e-16,
+          "electron": 1.3877787807814457e-16,
+          "vertex": 1.734723475976807e-17,
+          "electron_sum": 8.684164498617974e-13
+        }
+      },
+      "coarser": {
+        "Lambda": 3.1622776601683795,
+        "keep": 1000,
+        "Nmax": 37,
+        "target_beta": 1.6,
+        "max_error": {
+          "seed": 4.440892098500626e-16,
+          "electron": 1.3877787807814457e-16,
+          "vertex": 1.734723475976807e-17,
+          "electron_sum": 5.335731856348502e-13
+        }
+      },
+      "fewer": {
+        "Lambda": 2.154434690031884,
+        "keep": 700,
+        "Nmax": 55,
+        "target_beta": 1.6,
+        "max_error": {
+          "seed": 4.440892098500626e-16,
+          "electron": 1.3877787807814457e-16,
+          "vertex": 1.734723475976807e-17,
+          "electron_sum": 3.291811268013589e-13
+        }
+      },
+      "window": {
+        "Lambda": 2.154434690031884,
+        "keep": 1000,
+        "Nmax": 54,
+        "target_beta": 2.0,
+        "max_error": {
+          "seed": 4.440892098500626e-16,
+          "electron": 1.3877787807814457e-16,
+          "vertex": 1.734723475976807e-17,
+          "electron_sum": 8.668621376273222e-13
+        }
+      }
+    },
+    "twists": [
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1.0
+    ],
+    "max_estimated_abs_error": {
+      "thermo/S_imp": 0.003489476535239344,
+      "thermo/Tchi_imp": 0.002406108485714764,
+      "transport/X": 0.011899843911101105,
+      "spectral/X": 0.04478872174155557,
+      "transport/Y": 0.002761295543972919,
+      "spectral/Y": 0.019456699445541403
+    },
+    "alpha": [
+      0.2,
+      0.14,
+      0.28
+    ]
+  },
+  "replay": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "runs": 8,
+    "atol": 1e-08,
+    "max_abs_error": {
+      "td": 0.0,
+      "xi": 0.0,
+      "electron": 0.0,
+      "gt_electron": 0.0,
+      "vertex": 0.0,
+      "gt_vertex": 0.0
+    }
+  }
+}

@@ -444,7 +444,7 @@ def _sensitivity(curves, primary):
                 shifts[name] = np.abs(mean - result)
         odd, even = primary[key][::2].mean(axis=0), primary[key][1::2].mean(axis=0)
         twist = np.abs(odd - even) / 2
-        if key.startswith("transport/"):
+        if key.startswith(("transport/", "thermo/", "local/")):
             # A four-twist subgrid can hide large variations with the shell scale.
             pairs = (primary[key][:4] + primary[key][4:]) / 2
             twist = np.max(np.abs(pairs - result), axis=0)

@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import (
+    chains,
     continuum,
     flat,
     holstein,
@@ -23,6 +24,7 @@ from . import (
     soc,
     spectra,
     ssh,
+    sweep,
     triqs,
 )
 from .reference import (
@@ -43,6 +45,14 @@ def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
     rows = np.loadtxt(path, ndmin=2)
+    if "thermo/T" in data and "transport/Y" in data and rows.shape[1] == 5:
+        continuum.check_temperatures(rows[:, 0], data["thermo/T"])
+        for key, column in zip(
+            ("thermo/S_imp", "thermo/Tchi_imp", "transport/X", "transport/Y"), rows[:, 1:].T
+        ):
+            error = max_error(key, column, data[key], atol)
+            print(f"{key}: max absolute error = {error:.6g}")
+        return
     if "resolved/G" in data or "transport/Y" in data:
         compare_dynamics(rows, data, atol)
         return
@@ -100,7 +110,7 @@ def compare_dynamics(rows, data, atol):
     grid = "spectral/omega"
     if "transport/Y" in data:
         if columns != 3:
-            raise ValueError("Expected omega X Y or T X Y for two-channel scattering")
+            raise ValueError("Expected omega X Y or T X Y for Kondo scattering")
         if np.all(np.diff(rows[:, 0]) < 0):
             grid = "transport/T"
         root = grid.split("/")[0]
@@ -218,6 +228,16 @@ def compare_junction(rows, data, atol):
     print(f"Nambu: max |delta G| = {error:.6g} over {len(phases)} phases and {len(omega)} frequencies")
 
 
+def native_method(model):
+    if isinstance(model, chains.Chain):
+        return sweep
+    if isinstance(model, Continuum):
+        return continuum
+    if isinstance(model, Dynamics) and not model.free:
+        return spectra
+    return None
+
+
 def check(problem, args):
     path = args.reference or problem.directory / "reference.h5"
     dynamics = isinstance(problem.model, Dynamics)
@@ -233,8 +253,8 @@ def check(problem, args):
         and not isinstance(problem.model, (siam.Star, hund.Dimer, soc.SpinOrbit))
     ):
         raise ValueError(f"{problem.id} has no associated TRIQS archive")
-    if isinstance(problem.model, Continuum) or (dynamics and not problem.model.free):
-        method = spectra if dynamics else continuum
+    method = native_method(problem.model)
+    if method:
         data, study, info = method.verify(problem, path)
         report = {"nrg": info, "study": study}
     else:
@@ -253,6 +273,12 @@ def check(problem, args):
     }
     if dynamics:
         check_dynamics(problem, args, data, report, path)
+    elif method is sweep:
+        print(f"{problem.id} r{problem.revision}: verified {study['runs']} native calculations")
+        if args.nrg:
+            report["replay"] = sweep.reproduce(problem, path, args.jobs)
+            error = max(report["replay"]["max_abs_error"].values())
+            print(f"NRG Ljubljana: primary series reproduced, max absolute error {error:.6g}")
     elif isinstance(problem.model, Continuum):
         print(
             f"{problem.id} r{problem.revision}: verified {len(data['thermo/T'])} temperatures "
@@ -476,7 +502,8 @@ def main():
         help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001, holstein-001, pseudogap-001), "
         "omega A_per_spin (pseudogap-001), "
         "omega A [B_spin] or omega eta ReG ImG [ReSigma ImSigma] (rlm-001, siam-003; Sigma only siam-003), "
-        "omega X Y (increasing) or T X Y (decreasing) for kondo-002, "
+        "omega X Y (increasing) or T X Y (decreasing) for Kondo scattering; "
+        "T S_imp Tchi_imp X Y for kondo-003/004, "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), "
         "omega then Re/Im pairs for 4 x 4 matrices in row-major order: G [Sigma [F]] (soc-001), "
@@ -501,9 +528,8 @@ def main():
         if args.command == "generate":
             if args.output.exists():
                 raise FileExistsError(f"{args.output} already exists")
-            dynamics = isinstance(problem.model, Dynamics) and not problem.model.free
-            if isinstance(problem.model, Continuum) or dynamics:
-                method = spectra if dynamics else continuum
+            method = native_method(problem.model)
+            if method:
                 work = args.from_runs or method.sweep(problem, args.jobs)
                 method.generate(problem, args.output, work)
             else:

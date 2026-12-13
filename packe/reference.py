@@ -1,11 +1,14 @@
 """Reproduce the reference from the problem specification, independently of solver archives."""
 
+from __future__ import annotations
+
 import platform
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from math import isfinite, ulp
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import h5py
 import mpmath
@@ -14,6 +17,9 @@ import yaml
 from mpmath import mp
 
 from . import flat, holstein, hund, junction, pseudogap, quench, siam, soc, ssh
+
+if TYPE_CHECKING:
+    from .chains import Chain
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
@@ -187,6 +193,7 @@ class Problem:
         | Pseudogap
         | Continuum
         | Dynamics
+        | Chain
     )
 
     @property
@@ -199,6 +206,8 @@ class Problem:
 
 
 def load_problem(directory):
+    from . import chains
+
     text = (directory / "problem.yaml").read_text(encoding="utf-8")
     # BaseLoader preserves the decimal literals, including the field and temperature.
     spec = yaml.load(text, Loader=yaml.BaseLoader)
@@ -207,6 +216,7 @@ def load_problem(directory):
     continuum = {
         "siam-flat-symmetric/v1": FlatBand,
         "kondo-flat-2ch/v1": TwoChannelKondo,
+        "kondo-flat-1ch/v1": chains.Exchange,
         "resonant-level-pseudogap/v1": Pseudogap,
         "resonant-level-ssh/v1": ssh.SSH,
     }

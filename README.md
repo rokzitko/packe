@@ -21,8 +21,10 @@ estimates and executable checks. The model definition is independent of the solv
 | [rlm-001](problems/rlm-001/) | 1 | Resonant level, finite flat band | Exact continuum Green function and spin spectrum, with NRG spectral calibration |
 | [siam-003](problems/siam-003/) | 1 | Symmetric Anderson impurity of `siam-002` | FDM-NRG single-particle and spin spectra, static local response and finite-resolution self-energy |
 | [kondo-002](problems/kondo-002/) | 1 | Overscreened impurity of `kondo-001` | Electron and T-matrix spectra, thermal scattering and the half-unitary limit |
+| [kondo-003](problems/kondo-003/) | 1 | Exactly screened spin 1/2 | Single-channel thermodynamics, FDM spectra and thermal scattering |
+| [kondo-004](problems/kondo-004/) | 1 | Underscreened spin 1 | Residual spin, logarithmic approach to unitary scattering |
 
-All thirteen entries are candidates for scientific review. The equilibrium
+Entries are candidates for scientific review. The equilibrium
 finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)
 and [soc-001](problems/soc-001/)
 contain all many-body energies, thermodynamics, occupations, spectral weights
