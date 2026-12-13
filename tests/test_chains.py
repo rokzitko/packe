@@ -16,6 +16,16 @@ def data(name):
     return sweep.verify(p, p.directory / "reference.h5")[0]
 
 
+class Valence(unittest.TestCase):
+    def test_gate_and_polarization(self):
+        a, b, field = (data(f"siam-00{i}") for i in (4, 5, 6))
+        self.assertTrue(np.all(a["local/n_d"] > b["local/n_d"]))
+        np.testing.assert_allclose(field["local/n_d"], 1, atol=1e-12, rtol=0)
+        self.assertGreater(field["local/Sz"][-1], 0.3)
+        self.assertLess(abs(field["thermo/Tchi_imp"][-1]), 0.001)
+        self.assertLess(field["local/Sz"][-1], 0.5 - field["local/double"][-1])
+
+
 class Screening(unittest.TestCase):
     def test_seed_multiplets(self):
         for name, s in (("kondo-003", 0.5), ("kondo-004", 1)):

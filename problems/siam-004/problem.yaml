@@ -1,0 +1,15 @@
+id: siam-004
+revision: 1
+title: Asymmetric Anderson impurity in the local-moment regime
+model: siam-flat-local/v1
+energy_unit: D
+parameters:
+  D: 1
+  epsilon_d: -0.035
+  U: 0.1
+  Gamma: 0.01
+  h: 0
+  temperature_indices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693

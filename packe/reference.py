@@ -215,6 +215,7 @@ def load_problem(directory):
         raise ValueError(f"{directory}: invalid problem identifier or revision")
     continuum = {
         "siam-flat-symmetric/v1": FlatBand,
+        "siam-flat-local/v1": chains.Anderson,
         "kondo-flat-2ch/v1": TwoChannelKondo,
         "kondo-flat-1ch/v1": chains.Exchange,
         "resonant-level-pseudogap/v1": Pseudogap,

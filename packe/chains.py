@@ -1,6 +1,7 @@
 """Single-channel Wilson flows with exact, shell-matched clean-bath traces."""
 
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 import numpy as np
 
@@ -162,6 +163,109 @@ dumpflow=1
         if key.endswith("/td"):
             return "D 1 1 1"
         return spectra._unit(key)
+
+
+def custom(directory, rows, names):
+    with (directory / "custom").open() as f:
+        next(f)
+        fields = next(f).split()[1:]
+        table = np.loadtxt(f)
+    if fields != ["T", *sorted(names)]:
+        raise ValueError(f"{directory}: wrong local observables")
+    continuum.check_temperatures(table[:, 0], rows["td"][:, 0])
+    return table[:, 1:]
+
+
+@dataclass(frozen=True)
+class Anderson(Chain):
+    epsilon_d: str
+    U: str
+    Gamma: str
+    h: str
+    columns = Chain.columns | {"local"}
+
+    @classmethod
+    def from_parameters(cls, p):
+        names = ("epsilon_d", "U", "Gamma", "h")
+        if set(p) != {*names, "D", "temperature_indices"} or p["D"] != "1":
+            raise ValueError("Expected flat-band SIAM parameters in units of D")
+        try:
+            eps, U, gamma, h = (Decimal(p[k]) for k in names)
+        except InvalidOperation as error:
+            raise ValueError("Invalid Anderson parameters") from error
+        if not np.isfinite(list(map(float, (eps, U, gamma, h)))).all() or min(U, gamma) <= 0:
+            raise ValueError("Expected finite parameters and positive U, Gamma")
+        if p["temperature_indices"] != list(map(str, range(1, 13))):
+            raise ValueError("Expected twelve temperatures")
+        return cls(tuple(range(1, 13)), *(p[k] for k in names))
+
+    @property
+    def symmetry(self):
+        return "QSZ" if float(self.h) else "QS"
+
+    @property
+    def cases(self):
+        if self.symmetry == "QS":
+            return CASES
+        return (
+            Series("primary", 3, 1600, target_beta=1.8),
+            Series("coarser", 2, 1600, target_beta=1.8),
+            Series("fewer", 3, 1200, target_beta=1.8),
+            Series("window", 3, 1600, target_beta=2.2),
+        )
+
+    @property
+    def ops(self):
+        return ("n_d", "n_d_ud") + (("n_d_up", "n_d_down") if self.symmetry == "QSZ" else ())
+
+    def inputs(self, case, z):
+        field = f"B={-2 * float(self.h):.17g}\n" if float(self.h) else ""
+        param = f"""[extra]
+eps={self.epsilon_d}
+U={self.U}
+Gamma={self.Gamma}
+{field}
+[param]
+model=SIAM
+variant={"MAGFIELDEPS" if field else "EPS"}
+{self.base(case, z)}ops={" ".join(self.ops)}
+prec_custom=17
+width_custom=26
+"""
+        return {"param": param}
+
+    def seed_matrix(self):
+        up, down, a, b = fermions(4)
+        n, m = up.T @ up, down.T @ down
+        hop = a.T @ up + b.T @ down
+        H = float(self.epsilon_d) * (n + m) + float(self.U) * n @ m - float(self.h) * (n - m)
+        H += np.sqrt(2 * float(self.Gamma) / np.pi) * (hop + hop.T)
+        return H, (n - m + a.T @ a - b.T @ b).diagonal() / 2, n + m
+
+    def seed(self, T):
+        H, sz, _ = self.seed_matrix()
+        return trace(H, sz, T)
+
+    def read(self, directory, flow, case, z):
+        rows = super().read(directory, flow, case, z)
+        rows["local"] = custom(directory, rows, self.ops)
+        return rows
+
+    def reduce(self, rows, case, z):
+        values, errors = super().reduce(rows, case, z)
+        if rows["local"].shape != (len(rows["td"]), len(self.ops)):
+            raise ValueError("Incomplete local data")
+        local = dict(zip(sorted(self.ops), rows["local"].T))
+        idx = case.schedule(self, z)[0]
+        n, d = local["n_d"], local["n_d_ud"]
+        if np.any((d < -1e-12) | (d > n / 2 + 1e-12) | (1 - n + d < -1e-12)):
+            raise ValueError("Invalid dot probabilities")
+        values.update({"local/n_d": n[idx], "local/double": d[idx]})
+        if self.symmetry == "QSZ":
+            up, down = local["n_d_up"], local["n_d_down"]
+            errors["charge"] = max_error("charge", up + down, n, 1e-11)
+            values["local/Sz"] = (up[idx] - down[idx]) / 2
+        return values, errors
 
 
 @dataclass(frozen=True)

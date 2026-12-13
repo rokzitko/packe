@@ -23,6 +23,9 @@ estimates and executable checks. The model definition is independent of the solv
 | [kondo-002](problems/kondo-002/) | 1 | Overscreened impurity of `kondo-001` | Electron and T-matrix spectra, thermal scattering and the half-unitary limit |
 | [kondo-003](problems/kondo-003/) | 1 | Exactly screened spin 1/2 | Single-channel thermodynamics, FDM spectra and thermal scattering |
 | [kondo-004](problems/kondo-004/) | 1 | Underscreened spin 1 | Residual spin, logarithmic approach to unitary scattering |
+| [siam-004](problems/siam-004/) | 1 | Asymmetric continuum Anderson impurity | Screening and charge fluctuations |
+| [siam-005](problems/siam-005/) | 1 | Mixed-valence Anderson impurity | Entropy, spin response and valence |
+| [siam-006](problems/siam-006/) | 1 | Local field on the symmetric impurity | Magnetization and connected uniform susceptibility |
 
 Entries are candidates for scientific review. The equilibrium
 finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)
