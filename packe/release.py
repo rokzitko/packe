@@ -78,7 +78,7 @@ def assemble(version, metadata=None):
         raise ValueError("Expected MAJOR.MINOR.PATCH with optional -rc.N")
     candidate = bool(match[1])
     if candidate and metadata:
-        raise ValueError("Private candidates do not carry publication metadata")
+        raise ValueError("Release candidates do not carry publication metadata")
     commit, files = sources()
     records = []
     for path in sorted(PROBLEMS.glob("*/problem.yaml")):

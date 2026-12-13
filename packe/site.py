@@ -190,10 +190,11 @@ def index(records):
         )
     total = sum(len(r["observables"]) for r in records)
     return f"""<div class="catalogue"><div class="intro">
-<p class="eyebrow">Reference library &nbsp; / &nbsp; Candidate edition</p>
+<p class="eyebrow">Community reference library &nbsp; / &nbsp; Candidate edition</p>
 <h1>Quantum impurity problems</h1>
 <p>{len(records)} models and parameter sets · {total} observable datasets ·
-<a href="README.html">Methods and verification</a></p></div>
+<a href="README.html">Methods and verification</a> ·
+<a href="README.html#contribute-results">Contribute results</a></p></div>
 <form role="search" id="search">
 <label>Search<input type="search" id="query" placeholder="Model, observable, U=0.1, CT-HYB…"></label>
 <label>Observable<select id="group"><option value="">All observables</option>{options(GROUPS)}</select></label>

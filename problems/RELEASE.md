@@ -5,16 +5,17 @@ source commit and the SHA-256 digests of the ZIP and every payload file.
 Use a new edition for corrections. A corrected numerical result also needs
 a new entry revision; a changed Hamiltonian needs a new problem ID.
 
-## Freeze a private candidate
+## Freeze a candidate
 
-From a clean source commit with the [Python dependencies](../README.md#reproduce-the-reference):
+Choose an unused version (here `0.1.0-rc.2`). From a clean source commit
+with the [Python dependencies](../README.md#reproduce-the-reference):
 
 ```sh
 python -m packe audit --recompute
 python -m unittest discover -s tests
 python -m packe site --output runs/site
-python -m packe release 0.1.0-rc.1 --lock
-python -m packe check-release runs/releases/packe-0.1.0-rc.1.zip --record releases/0.1.0-rc.1.json
+python -m packe release 0.1.0-rc.2 --lock
+python -m packe check-release runs/releases/packe-0.1.0-rc.2.zip --record releases/0.1.0-rc.2.json
 ```
 
 Commit the new version record after verification. Never edit or replace an
@@ -26,7 +27,7 @@ Raw working directories, credentials, local environments, Git history and
 generated previews are excluded. The website can be generated from the
 extracted archive with Pandoc. No network service is needed to read the data.
 
-To reproduce a version, use a clean checkout of `source_commit` in the
+To reproduce `0.1.0-rc.1`, use a clean checkout of `source_commit` in its
 record, then `python -m packe release 0.1.0-rc.1 --output runs/rebuilt`
 without `--lock`. Check this file against the original version record from
 the later commit. ZIP members use fixed metadata and no compression. The
@@ -44,8 +45,7 @@ the scope, creators, licensing and release metadata before deposit.
 1. If publication is authorized, create a dataset draft and
    [reserve a version DOI](https://help.zenodo.org/docs/deposit/describe-records/reserve-doi/).
    Zenodo makes [metadata public](https://help.zenodo.org/docs/deposit/about-records/#access)
-   even when file access is restricted. A private GitHub repository does
-   not require a GitHub–Zenodo integration.
+   even when file access is restricted.
 2. Provide `--metadata runs/deposit.json` with `creators` (array of
    credited names), `license` (agreed SPDX identifier), `publication_date`
    (ISO date) and `version_doi` (reserved identifier, without URL prefix).
@@ -58,7 +58,7 @@ the scope, creators, licensing and release metadata before deposit.
    bytes. Use [New version](https://help.zenodo.org/docs/deposit/manage-versions/)
    and a new version DOI for each subsequent edition.
 
-For private work cite the edition, source commit, problem ID, entry
+For a candidate cite the edition, source commit, problem ID, entry
 revision, observable path and sampled parameters. For a published edition
 cite the **version DOI** with those data coordinates; the concept DOI
 alone does not select an immutable set of numerical values.

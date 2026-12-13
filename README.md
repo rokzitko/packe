@@ -1,10 +1,35 @@
 # packe
 
-**Reference data for quantum impurity problems.** Each entry specifies a Hamiltonian,
-an ensemble and a set of observables, and supplies numerical values, uncertainty
-estimates and executable checks. The model definition is independent of the solver.
-Use the [observable assessments](problems/EVALUATION.md) to choose a
-comparison and identify unresolved parameter ranges.
+**packe is a community effort to build and verify reference data for quantum
+impurity problems.** Each entry specifies the Hamiltonian, ensemble, units
+and observables independently of the solver, and supplies numerical values,
+uncertainty estimates and executable checks. The current entries are
+candidates for [independent scientific review](problems/REVIEW.md).
+The [observable assessments](problems/EVALUATION.md) identify which
+parameter ranges are well resolved and where better data are needed.
+
+## Contribute results
+
+We welcome results from any impurity solver, analytical solutions and
+independent checks. A single data point can help. For example, can you
+reproduce the [interorbital spin correlation](problems/hund-002/) at
+$T/D=0.01$? Discrepancies are particularly useful.
+
+[Open an issue](https://github.com/rokzitko/packe/issues/new) or send a
+pull request. Give the problem ID and revision, the observable and its
+normalization, your parameters, result and uncertainty. Describe your
+method, including the solver version and inputs where applicable. See
+[Check another solver](#check-another-solver) for comparison formats.
+
+### A commitment from Rok Žitko
+
+I will work towards convergence of the existing
+[NRG Ljubljana](https://github.com/rokzitko/nrgljubljana) results by
+refining the logarithmic discretization ($\Lambda\to 1$), retaining more
+states at each truncation step, averaging over more $z$ shifts and
+narrowing the spectral broadening. I’ll report how each observable
+changes as I refine these settings, including where convergence remains
+uncertain.
 
 ## Catalogue
 
@@ -48,8 +73,7 @@ Choose a new directory for each build.
 | [sc-002](problems/sc-002/) | 1 | Symmetric Anderson impurity in a finite-gap BCS band | Subgap excitation and singlet–doublet transition |
 | [hund-002](problems/hund-002/) | 1 | Two Hund-coupled Anderson orbitals with unequal widths | Two-stage screening and interorbital spin correlation |
 
-Entries are candidates for scientific review. The equilibrium
-finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)
+The equilibrium finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)
 and [soc-001](problems/soc-001/)
 contain all many-body energies, thermodynamics, occupations, spectral weights
 and Matsubara Green functions. The [Kanamori dimer](problems/hund-001/) includes
@@ -371,5 +395,5 @@ python -m packe compare ssh-001 spin.dat --atol 1e-10
    The [review procedure](problems/REVIEW.md) records independent decisions
    for individual observables and parameter ranges.
 4. **Freeze the cited data.** [Version records](problems/RELEASE.md) identify
-   the source commit, all entry revisions and SHA-256 digests. Candidate ZIPs
-   are private working editions. Cite a published edition by its version DOI.
+   the source commit, all entry revisions and SHA-256 digests. Cite a candidate
+   by its version and source commit, and a published edition by its version DOI.
