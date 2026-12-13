@@ -15,8 +15,8 @@ Take the chemical potential and field to be zero. In units $k_B=\hbar=g\mu_B=1$,
 
 $$
 H = \sum_{k\sigma}\epsilon_k c^\dagger_{k\sigma}c_{k\sigma}
-  + \epsilon_d\sum_\sigma n_{d\sigma} + U n_{d\uparrow}n_{d\downarrow}
-  + \sum_{k\sigma}(V_k c^\dagger_{k\sigma}d_\sigma+\mathrm{H.c.}).
+  +\epsilon_d\sum_\sigma n_{d\sigma} + U n_{d\uparrow}n_{d\downarrow}
+  +\sum_{k\sigma}(V_k c^\dagger_{k\sigma}d_\sigma+\mathrm{H.c.}).
 $$
 
 Here $n_{d\sigma}=d^\dagger_\sigma d_\sigma$ and $\sigma=\uparrow,\downarrow$.

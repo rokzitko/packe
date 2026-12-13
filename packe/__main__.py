@@ -24,6 +24,7 @@ from . import (
     quench,
     review,
     siam,
+    site,
     soc,
     spectra,
     ssh,
@@ -539,6 +540,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     entries = {p.parent.name: p.parent for p in sorted(PROBLEMS.glob("*/problem.yaml"))}
     commands.add_parser("list", help="list available problems")
+    web = commands.add_parser("site", help="generate the offline searchable catalogue with Pandoc")
+    web.add_argument("--output", type=Path, required=True, help="new directory")
     assess = commands.add_parser("evaluate", help="inspect numerical evidence and limits of use")
     assess.add_argument("problem", choices=entries)
     assess.add_argument("--observable", help="restrict to one HDF5 path, e.g. spectral/A")
@@ -600,6 +603,10 @@ def main():
         command.add_argument("--reference", type=Path, help="check an alternate HDF5 reference")
     args = parser.parse_args()
     try:
+        if args.command == "site":
+            site.build(args.output)
+            print(f"Wrote {args.output / 'index.html'}")
+            return
         if args.command == "list":
             for directory in entries.values():
                 problem = load_problem(directory)

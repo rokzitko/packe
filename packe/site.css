@@ -1,0 +1,92 @@
+:root {
+  --ink: #14332f;
+  --muted: #506561;
+  --rule: #cddbd6;
+  --paper: #fcfcf8;
+  --accent: #006555;
+  font: 16px/1.6 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+a { color: var(--accent); text-underline-offset: .2em }
+a:hover { color: #99411c }
+header { background: var(--ink) }
+nav, footer, main { width: min(94%, 72rem); margin: auto }
+nav, footer { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.65rem; padding: 1.2rem 0 }
+nav a { font-size: .94rem; color: white; text-decoration: none }
+nav a:hover { color: #99e4c2 }
+.brand { display: flex; align-items: center; gap: .75rem; margin-right: auto; font: bold 1.9rem Georgia, serif }
+svg { color: #9ce0b8 }
+footer { margin-top: 5rem; border-top: 1px solid var(--rule); justify-content: space-between; color: var(--muted) }
+main { max-width: 55rem; overflow-wrap: anywhere }
+main:has(.catalogue) { max-width: 72rem }
+h1, h2, h3 { font-family: Georgia, serif; line-height: 1.17; font-weight: normal }
+h1 { margin: 1.15em 0 .4em; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.025em }
+h2 { font-size: 2rem; margin: 1.75em 0 .6em; border-top: 1px solid var(--rule); padding-top: .75em }
+h3 { font-size: 1.45rem }
+code, pre, .name, .count, .eyebrow { font-family: ui-monospace, Menlo, monospace }
+code { font-size: .9em; color: #004e42; background: #eaf2eb; padding: .12em .25em }
+pre { padding: 1rem; background: #eaf2eb; line-height: 1.45; overflow: auto }
+pre code { padding: 0 }
+math { font-size: 1.08em }
+.formula, .scroll { display: block; overflow-x: auto; padding: .5em 0 }
+math[display=block] { width: max-content; margin: auto }
+math[display=inline] { max-width: 100%; overflow-x: auto }
+table { border-collapse: collapse; font-size: .94rem; width: 100%; font-variant-numeric: tabular-nums }
+th, td { padding: .55em .7em; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule) }
+th { background: #eaf2eb }
+.numbers td, .numbers th { text-align: right; white-space: nowrap }
+.intro { margin: 3.2rem 0 2.2rem }
+.eyebrow { text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-size: .82rem }
+.intro h1 { font-size: clamp(2.5rem, 5vw, 4rem); margin: .2em 0 }
+.intro p { color: var(--muted); margin: .5rem 0 }
+form { display: flex; gap: 1rem; align-items: end; padding: 1.25rem; background: #eaf2eb }
+label { font-weight: 600; font-size: .9rem }
+label:first-child { flex: 1 }
+input, select, button { display: block; font: inherit; font-size: 1rem; font-weight: 400; color: inherit;
+  height: 2.9rem; border-radius: .25rem; border: 1px solid #80968e; background: white; padding: 0 .75rem }
+input, select { margin-top: .35rem; width: 100% }
+button { cursor: pointer; color: white; background: var(--accent); padding-inline: 1.5rem }
+#results li:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 4rem; align-items: center }
+.head, .entry { display: grid; grid-template-columns: 11rem 1fr 10rem; align-items: baseline; gap: 1rem }
+.head { grid-template-columns: 11rem 1fr 10rem 4rem; gap: 0; font-size: .83rem;
+  color: var(--muted); font-weight: 600; margin-top: 1.2rem; border-bottom: 2px solid var(--ink); padding: .6rem 0 }
+.head span:nth-child(2) { padding-left: 1rem }
+.head span:last-child { text-align: right }
+#results { padding: 0; margin: 0 }
+#results li { border-bottom: 1px solid var(--rule) }
+#results li:hover { background: #eff5ee }
+.entry { text-decoration: none; padding: 1.2rem 0; color: var(--ink) }
+.name { color: var(--accent); font-weight: bold; font-size: .97rem }
+.name small { margin-left: .55em; font-weight: normal }
+.entry strong { font-weight: 630 }
+small, .method { color: var(--muted); font-size: .87rem }
+strong + small { display: block; margin-top: .3em }
+.count { justify-self: end; text-decoration: none; padding: .5rem 0 }
+details { border-top: 1px solid var(--rule); padding: .75rem 0 }
+summary { cursor: pointer; font-weight: 600 }
+summary span { float: right; font-weight: 400; color: var(--muted) }
+.tag { display: inline-block; font-size: .85em; font-weight: 600; border-radius: .3rem;
+  background: #dfefe6; padding: .1em .7em; margin-right: .4em }
+.coarse, .unresolved { background: #f9e1d3; color: #882e0c }
+@media (max-width: 48rem) {
+  nav, footer, main { width: 91% }
+  nav { gap: .7rem }
+  nav a { font-size: .85rem }
+  .brand { width: 100% }
+  .intro { margin: 2rem 0 }
+  form { flex-wrap: wrap; gap: .65rem; padding: .85rem }
+  label:first-child { flex: 1 1 100% }
+  label:nth-child(2) { flex: 1; min-width: 0 }
+  button { padding-inline: .8rem }
+  .head, .entry { display: block }
+  .head span:not(:first-child) { display: none }
+  .entry > span { display: block; margin-bottom: .3rem }
+  .count { align-self: start; padding-top: 1.2rem }
+  summary span { float: none; display: block; margin-left: 1.25rem; font-size: .9rem }
+  math[display=block] { font-size: 1em }
+  .scroll table { min-width: 32rem }
+  .scroll .numbers { min-width: 22rem }
+}

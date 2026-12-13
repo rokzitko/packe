@@ -8,6 +8,13 @@ comparison and identify unresolved parameter ranges.
 
 ## Catalogue
 
+With Pandoc installed, run `python -m packe site --output runs/site`
+and open `runs/site/index.html`. Search by model, HDF5 path, parameter
+or method, and filter by observable. Each model page includes the equations,
+data downloads and [assessed ranges](problems/EVALUATION.md). The site works
+offline and checks local links, anchors and math conversion during generation.
+Choose a new directory for each build.
+
 | Problem | Revision | System | Reference |
 |---|---:|---|---|
 | [siam-001](problems/siam-001/) | 1 | Anderson impurity in a local field, two discrete bath levels | Full diagonalization, checked with NRG Ljubljana and TRIQS archives |
