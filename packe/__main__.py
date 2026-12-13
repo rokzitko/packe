@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import continuum, hund, junction, nrg, siam, triqs
+from . import continuum, holstein, hund, junction, nrg, siam, triqs
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
@@ -37,6 +37,12 @@ def compare_table(path, data, atol):
         compare_junction(np.loadtxt(path, ndmin=2), data, atol)
         return
     rows = np.loadtxt(path, ndmin=2)
+    if "phonon/chi" in data and rows.shape[1] == 3:
+        nu, real, imag = rows.T
+        max_error("nu", nu, data["phonon/omega"], GRID_ATOL)
+        error = max_error("phonon/chi", real + 1j * imag, data["phonon/chi"], atol)
+        print(f"Displacement: max |delta chi| = {error:.6g} over {len(nu)} frequencies")
+        return
     shape = data["green/up"].shape[1:]
     columns = 1 + 4 * math.prod(shape)
     if rows.shape[1] != columns:
@@ -128,31 +134,48 @@ def check(problem, args):
 
 def check_discrete(problem, args, data, report):
     print(f"{problem.id} r{problem.revision}: reproduced all {len(data)} datasets")
-    superconducting = isinstance(problem.model, junction.Junction)
-    if superconducting:
+    run = nrg.run
+    if isinstance(problem.model, junction.Junction):
+        run = nrg.run_junction
         ed = junction.diagonalize(problem.model)
         errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in ed.items()}
         report["ed_max_abs_error"] = errors
         count = len(data["phase/phi"])
         print(f"Fock-space ED: {count} phases, max |delta G| = {errors['green/nambu']:.6g}")
+    elif isinstance(problem.model, holstein.Atom):
+        run = nrg.run_holstein
+        cutoff = holstein.CUTOFFS[-1]
+        _, ed = holstein.diagonalize(problem.model, cutoff)
+        errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in ed.items()}
+        report["ed_max_phonon"] = cutoff
+        report["ed_max_abs_error"] = errors
+        green_error = max(errors["green/up"], errors["green/down"])
+        print(
+            f"Bare oscillator ED: n_ph <= {cutoff}, max |delta G| = {green_error:.6g}, "
+            f"max |delta chi_X| = {errors['phonon/chi']:.6g}"
+        )
     work = Path("runs") / problem.id
     if args.nrg:
         work.mkdir(parents=True, exist_ok=True)
         directory = Path(tempfile.mkdtemp(prefix="nrg-", dir=work))
         print(f"NRG Ljubljana inputs, logs and outputs: {directory}", flush=True)
-        run = nrg.run_junction if superconducting else nrg.run
         result = run(problem.model, data, directory)
         report["nrg"] = result
-        errors = result["max_abs_error"]
-        if superconducting:
+        final = result["convergence"][-1] if "convergence" in result else result
+        errors = final["max_abs_error"]
+        if "green/nambu" in errors:
             count = f"{result['runs']} phases"
             green_error = errors["green/nambu"]
         else:
-            count = f"{result['states']} states"
+            count = f"{final['states']} states"
             green_error = max(errors["green/up"], errors["green/down"])
+        response = ""
+        if "phonon/chi" in errors:
+            count = f"{result['runs']} cutoffs, finest {count}"
+            response = f", max |delta chi_X| = {errors['phonon/chi']:.6g}"
         print(
             f"NRG Ljubljana: {count}, max |delta E| = {errors['levels/energy']:.6g}, "
-            f"max |delta G| = {green_error:.6g}"
+            f"max |delta G| = {green_error:.6g}{response}"
         )
     if args.triqs:
         report["triqs"] = triqs.compare(problem, data, work / "triqs")
@@ -193,7 +216,8 @@ def main():
     compare.add_argument(
         "table",
         type=Path,
-        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001), "
+        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001, holstein-001), "
+        "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), T S_imp Tchi_imp (continuum), "
         "or phi gap RePair ImPair current / phi omega ReG11 ImG11 ... ReG22 ImG22 (sc-001)",
     )

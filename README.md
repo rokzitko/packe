@@ -13,8 +13,9 @@ estimates and executable checks. The model definition is independent of the solv
 | [kondo-001](problems/kondo-001/) | 1 | Spin-$1/2$ Kondo impurity, two identical flat bands | NRG Ljubljana thermodynamics and a boundary-CFT entropy check |
 | [sc-001](problems/sc-001/) | 1 | Anderson impurity between two superconductors, infinite-gap limit | Analytic Josephson current and Nambu spectra, checked by ED and NRG Ljubljana |
 | [hund-001](problems/hund-001/) | 1 | Two-orbital Kanamori impurity, two shared bath levels | Spin multiplets and orbital Green functions, checked with NRG Ljubljana and TRIQS archives |
+| [holstein-001](problems/holstein-001/) | 1 | Anderson–Holstein atom, one vibrational mode | Thermal sidebands and connected displacement response, checked by ED and NRG Ljubljana |
 
-All five entries are candidates for scientific review. The finite-bath entries
+All six entries are candidates for scientific review. The finite-bath entries
 contain all many-body energies, thermodynamics, occupations, spectral weights
 and Matsubara Green functions. The [Kanamori dimer](problems/hund-001/) includes
 spin exchange, pair hopping and off-diagonal orbital spectra.
@@ -23,7 +24,8 @@ uniform spin susceptibility through [screening](problems/siam-002/) and
 [overscreening](problems/kondo-001/). They include the underlying shell data
 and sensitivity to numerical settings. The [superconducting atom](problems/sc-001/)
 has a singlet–doublet crossing at phase difference $\pi/2$, with a spectral
-line at exactly zero energy.
+line at exactly zero energy. The [Anderson–Holstein atom](problems/holstein-001/)
+provides an infinite-oscillator reference for testing phonon cutoffs.
 
 ## Reproduce the reference
 
@@ -39,6 +41,7 @@ python -m packe verify siam-002
 python -m packe verify kondo-001
 python -m packe verify sc-001
 python -m packe verify hund-001
+python -m packe verify holstein-001
 python -m unittest discover -s tests -v
 ```
 
@@ -51,6 +54,8 @@ For `kondo-001` it also diagonalizes the 512-state first extension and compares
 the low-temperature impurity entropy with $\tfrac12\ln 2$.
 For `sc-001` it evaluates the analytic solution at two precisions and checks
 the spectral weights and Green functions by independent diagonalization.
+For `holstein-001` it bounds the omitted sideband weight and compares the
+analytic solution with diagonalization in the bare oscillator basis.
 
 To generate a separate copy of the exact-diagonalization reference and verify it:
 
@@ -111,9 +116,18 @@ For `sc-001`, use `nrginit++` and `nrg` with `SYM_MORE=ON` for the
 python -m packe verify sc-001 --nrg
 ```
 
+For `holstein-001`, `nrginit++` and `nrg` perform a
+[phonon cutoff study](problems/holstein-001/#phonon-cutoff-study) with maximum
+occupations 8, 16, 24 and 32. Each run is checked against ED at the same cutoff.
+
+```sh
+python -m packe verify holstein-001 --nrg --report runs/holstein-check.json
+```
+
 ## Check another solver
 
-For `siam-001`, supply a whitespace-separated text file with five columns:
+For `siam-001` and `holstein-001`, supply the electronic Green functions in
+a whitespace-separated text file with five columns:
 
 ```text
 # omega_n    Re G_up    Im G_up    Re G_down    Im G_down
@@ -131,8 +145,16 @@ nonzero status on an incomplete or mismatched grid, nonfinite data or an error
 above `--atol` (default $10^{-12}$). The grid tolerance is $10^{-13}$.
 For stochastic data this is a numerical comparison, not a statistical test.
 
-For [hund-001](problems/hund-001/#comparing-another-solver), use the same
-frequency convention and give the real and imaginary parts of each orbital
+For [holstein-001](problems/holstein-001/#comparing-another-solver), the
+connected displacement susceptibility uses three columns `nu ReChi_X ImChi_X`
+at all 50 nonnegative bosonic frequencies, including zero.
+
+```sh
+python -m packe compare holstein-001 displacement.dat --atol 1e-10
+```
+
+For [hund-001](problems/hund-001/#comparing-another-solver), use the fermionic
+grid above and give the real and imaginary parts of each orbital
 matrix element in order `00 01 10 11`, first for spin up, then for spin down.
 
 ```sh

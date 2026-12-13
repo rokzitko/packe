@@ -10,6 +10,7 @@ from hashlib import sha256
 
 import numpy as np
 
+from . import holstein
 from .hund import Dimer
 from .reference import GRID_ATOL, SOLVER_ATOL, max_error
 
@@ -140,10 +141,16 @@ def _levels(directory, reference):
         (int(u + d - orbitals), int(u - d + 1))
         for u, d in zip(reference["levels/N_up"], reference["levels/N_down"])
     ]
-    lines = (directory / "subspaces.dat").read_text().strip().splitlines()
     counts = Counter(sectors)
+    levels = _sector_levels(directory, counts)
+    return np.array([e for sector in counts for e in levels[sector]])
+
+
+def _sector_levels(directory, counts):
+    """Verify all sectors labelled by charge and either 2 Sz + 1 (QSZ) or 2 S + 1 (QS)."""
+    lines = (directory / "subspaces.dat").read_text().strip().splitlines()
     if lines[:2] != ["Iteration 0", f"len_dm={len(counts)}"]:
-        raise ValueError("Expected one NRG iteration with all QSZ sectors")
+        raise ValueError("Expected one NRG iteration with all charge and spin sectors")
     retained = {}
     for line in lines[2:]:
         match = re.fullmatch(r"I=(-?\d+)\s+(-?\d+)\s+kept=(\d+)\s+total=(\d+)", line.strip())
@@ -151,10 +158,10 @@ def _levels(directory, reference):
             raise ValueError(f"Bad subspace record: {line}")
         q, s, kept, total = map(int, match.groups())
         if kept != total or (q, s) in retained:
-            raise ValueError(f"Truncated or duplicate QSZ sector: {line}")
+            raise ValueError(f"Truncated or duplicate sector: {line}")
         retained[q, s] = kept
     if retained != counts:
-        raise ValueError("Incorrect QSZ sector dimensions")
+        raise ValueError("Incorrect sector dimensions")
 
     levels = defaultdict(list)
     for line in (directory / "report.nrg").read_text().splitlines():
@@ -164,11 +171,11 @@ def _levels(directory, reference):
                 raise ValueError(f"Bad energy record: {line}")
             q, s, i = map(int, match.groups()[:3])
             if i != len(levels[q, s]):
-                raise ValueError(f"Missing or duplicate QSZ level: {line}")
+                raise ValueError(f"Missing or duplicate level: {line}")
             levels[q, s].append(float(match[4]))
     if {k: len(v) for k, v in levels.items()} != counts:
-        raise ValueError("Incomplete QSZ spectrum")
-    return np.array([e for sector in counts for e in levels[sector]])
+        raise ValueError("Incomplete charge and spin spectrum")
+    return levels
 
 
 def _row(path, fields):
@@ -179,6 +186,12 @@ def _row(path, fields):
     if not all(line.startswith("#") for line in lines[:-1]) or sorted(names) != sorted(fields):
         raise ValueError(f"{path}: unexpected table layout")
     return dict(zip(names, map(float, lines[-1].split()), strict=True))
+
+
+def _matsubara(path, frequencies):
+    omega, real, imag = np.loadtxt(path, ndmin=2).T
+    max_error(f"{path.name}: frequency", omega, frequencies, GRID_ATOL)
+    return real + 1j * imag
 
 
 def compare(model, reference, directory):
@@ -203,9 +216,7 @@ def compare(model, reference, directory):
         for i, a in enumerate(operators):
             for j, b in enumerate(operators):
                 path = directory / f"spec_FDMmats_dens_{a}-{b}-{suffix}.dat"
-                omega, real, imag = np.loadtxt(path, ndmin=2).T
-                max_error(f"omega/{spin}", omega, reference["green/omega"][model.n_iw :], GRID_ATOL)
-                green[:, i, j] = real + 1j * imag
+                green[:, i, j] = _matsubara(path, reference["green/omega"][model.n_iw :])
         key = f"green/{spin}"
         actual = green[:, 0, 0] if len(operators) == 1 else green
         errors[key] = max_error(key, actual, reference[key][model.n_iw :], SOLVER_ATOL)
@@ -262,6 +273,26 @@ def run(model, reference, directory):
         if "WARNING:" in (directory / f"{tool}.log").read_text():
             raise ValueError(f"{directory}: check warnings in {tool}.log")
     return {**provenance, **compare(model, reference, directory)}
+
+
+def _series(directory, cases):
+    """Run finite atoms whose inputs differ only in the param file."""
+    hashes = {}
+    for i, (label, inputs) in enumerate(cases):
+        work = directory / str(label)
+        work.mkdir()
+        info = execute(inputs, work)
+        for tool in info["versions"]:
+            if "WARNING:" in (work / f"{tool}.log").read_text():
+                raise ValueError(f"{work}: check warnings in {tool}.log")
+        files = info.pop("input_sha256")
+        hashes[f"{label}/param"] = files.pop("param")
+        if i == 0:
+            provenance = info
+            common = files
+        elif info != provenance or files != common:
+            raise ValueError(f"{work}: inconsistent solver or shared inputs")
+    return {**provenance, "input_sha256": {**common, **hashes}, "runs": len(hashes)}
 
 
 def _junction_inputs(model, j):
@@ -355,9 +386,7 @@ def _junction_values(model, j, directory, omega):
     for a, first in enumerate(ops):
         for b, second in enumerate(ops):
             path = directory / f"spec_FDMmats_dens_{first}-{second}.dat"
-            w, real, imag = np.loadtxt(path, ndmin=2).T
-            max_error("omega", w, omega, GRID_ATOL)
-            green[:, a, b] = (1 if a == b else -1) * (real + 1j * imag)
+            green[:, a, b] = (1 if a == b else -1) * _matsubara(path, omega)
     values["green/nambu"] = green
     return values
 
@@ -365,21 +394,10 @@ def _junction_values(model, j, directory, omega):
 def run_junction(model, reference, directory):
     """Compare every phase, including the zero-energy transition, without binning."""
     errors = defaultdict(float)
-    hashes = {}
-    for j in range(model.phase_steps + 1):
+    phases = range(model.phase_steps + 1)
+    provenance = _series(directory, ((j, _junction_inputs(model, j)) for j in phases))
+    for j in phases:
         work = directory / str(j)
-        work.mkdir()
-        info = execute(_junction_inputs(model, j), work)
-        for tool in info["versions"]:
-            if "WARNING:" in (work / f"{tool}.log").read_text():
-                raise ValueError(f"{work}: check warnings in {tool}.log")
-        inputs = info.pop("input_sha256")
-        hashes[f"{j}/param"] = inputs.pop("param")
-        if j == 0:
-            provenance = info
-            common = inputs
-        elif info != provenance or inputs != common:
-            raise ValueError(f"{work}: inconsistent solver or shared inputs")
         error = _junction_levels(work, reference["levels/energy"][j])
         errors["levels/energy"] = max(errors["levels/energy"], error)
         values = _junction_values(model, j, work, reference["green/omega"][model.n_iw :])
@@ -391,10 +409,127 @@ def run_junction(model, reference, directory):
             errors[key] = max(errors[key], error)
     return {
         **provenance,
-        "input_sha256": {**common, **hashes},
-        "runs": model.phase_steps + 1,
         "states_per_run": 64,
         "spectator_degeneracy": 16,
         "frequencies_per_phase": model.n_iw,
         "max_abs_error": dict(errors),
+    }
+
+
+def _holstein_inputs(model, cutoff):
+    param = f"""[extra]
+eps={model.epsilon_d}
+U={model.U}
+omega={model.omega_0}
+g={model.g}
+
+[param]
+model=atom.m
+options=Nph={cutoff}
+symtype=QS
+band=manual
+tri=manual
+bandrescale=1
+Lambda=2
+Ninit=0
+Nmax=1
+data_has_rescaled_energies=false
+absolute=true
+ops=I A_d n_d n_d_ud nph displ displ^2 displq
+specs=displ-displ
+specd=A_d-A_d
+"""
+    return {
+        "param": param + _fdm_parameters(model, "dsyevd", 64 * (cutoff + 1)),
+        "atom.m": """def1ch[1];
+nph = ToExpression[optionvalue["Nph"]];
+MAKEPHONON = 1;
+H = eps number[d[]] + U hubbard[d[]] + omega phononnumber[nph]
+   + g nc[number[d[]]-1, phononx[nph]];
+""",
+        "theta.dat": "0\n",
+        "xi.dat": "0\n0\n",
+        "zeta.dat": "0\n0\n",
+    }
+
+
+def _holstein_levels(directory, ladders):
+    # Two spectator orbitals: (electron count, twice spin, number of multiplets).
+    spectators = ((0, 0, 1), (1, 1, 2), (2, 0, 3), (2, 2, 1), (3, 1, 2), (4, 0, 1))
+    target = defaultdict(list)
+    for charge, ladder in enumerate(ladders[[0, 1, 3]]):
+        dot_spin = int(charge == 1)
+        for n, spin, count in spectators:
+            for total in range(abs(spin - dot_spin), spin + dot_spin + 1, 2):
+                target[n + charge - 3, total + 1].extend(ladder.tolist() * count)
+    levels = _sector_levels(directory, {k: len(v) for k, v in target.items()})
+    error = max(max_error(f"sector {k}", levels[k], sorted(v), SOLVER_ATOL) for k, v in target.items())
+    # The spin-3/2 quartet necessarily has a singly occupied dot.
+    bottoms = np.array([levels[k][0] for k in ((-3, 1), (0, 4), (0, 4), (3, 1))])
+    return bottoms, error
+
+
+def _holstein_values(model, reference, directory):
+    thermo = _row(directory / "tdfdm", ["T", "E_fdm", "C_fdm", "F_fdm", "S_fdm"])
+    fields = ["T", "I", "n_d", "n_d_ud", "nph", "displ", "displ^2", "displq"]
+    local = _row(directory / "customfdm", fields)
+    beta = float(model.beta)
+    for row in (thermo, local):
+        max_error("T", row["T"], 1 / beta, GRID_ATOL)
+    max_error("identity", local["I"], 1, SOLVER_ATOL)
+    # Native bosonic FDM gives -<T X(tau) X(0)> including the disconnected term.
+    chi = -_matsubara(directory / "corr_FDMmats_dens_displ-displ.dat", reference["phonon/omega"])
+    chi[0] -= beta * local["displ"] ** 2
+    # QS produces one per-spin Green function for the two equivalent projections.
+    path = directory / "spec_FDMmats_dens_A_d-A_d.dat"
+    green = _matsubara(path, reference["green/omega"][model.n_iw :])
+    return {
+        "thermo/E": thermo["E_fdm"],
+        "thermo/F": thermo["F_fdm"] + math.log(16) / beta,
+        "thermo/S": thermo["S_fdm"] - math.log(16),
+        "thermo/C": thermo["C_fdm"],
+        "local/n_d": local["n_d"],
+        "local/double": local["n_d_ud"],
+        "local/n_ph": local["nph"],
+        "local/X": local["displ"],
+        "local/X2": local["displ^2"],
+        "local/Xq": local["displq"],
+        "green/up": green,
+        "green/down": green,
+        "phonon/chi": chi,
+    }
+
+
+def run_holstein(model, reference, directory):
+    """Check all levels against matched bare-basis ED and convergence to the infinite oscillator."""
+    cases = ((n, _holstein_inputs(model, n)) for n in holstein.CUTOFFS)
+    provenance = _series(directory, cases)
+    convergence = []
+    for cutoff in holstein.CUTOFFS:
+        work = directory / str(cutoff)
+        ladders, finite = holstein.diagonalize(model, cutoff)
+        values = _holstein_values(model, reference, work)
+        values["levels/energy"], spectrum_error = _holstein_levels(work, ladders)
+        errors = {}
+        matched = {}
+        tolerance = SOLVER_ATOL if cutoff == holstein.CUTOFFS[-1] else None
+        for key, actual in values.items():
+            mesh = slice(model.n_iw, None) if key.startswith("green/") else Ellipsis
+            matched[key] = max_error(key, actual, np.asarray(finite[key])[mesh], SOLVER_ATOL)
+            errors[key] = max_error(key, actual, reference[key][mesh], tolerance)
+        convergence.append(
+            {
+                "max_phonon": cutoff,
+                "states": 64 * (cutoff + 1),
+                "matched_spectrum_max_abs_error": spectrum_error,
+                "matched_observables_max_abs_error": max(matched.values()),
+                "max_abs_error": errors,
+            }
+        )
+    return {
+        **provenance,
+        "spectator_degeneracy": 16,
+        "frequencies_per_spin": model.n_iw,
+        "bosonic_frequencies": model.n_iw,
+        "convergence": convergence,
     }

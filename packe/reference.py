@@ -13,7 +13,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import hund, junction, siam
+from . import holstein, hund, junction, siam
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
@@ -89,7 +89,7 @@ class Problem:
     revision: int
     title: str
     specification: str
-    model: siam.Star | hund.Dimer | junction.Junction | Continuum
+    model: siam.Star | hund.Dimer | junction.Junction | holstein.Atom | Continuum
 
     @property
     def id(self):
@@ -110,7 +110,11 @@ def load_problem(directory):
     if spec["model"] in continuum and spec["energy_unit"] == "D":
         model = continuum[spec["model"]].from_parameters(spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
-    discrete = {"siam-junction-atomic/v1": junction.Junction, "kanamori-dimer-star/v1": hund.Dimer}
+    discrete = {
+        "siam-junction-atomic/v1": junction.Junction,
+        "kanamori-dimer-star/v1": hund.Dimer,
+        "anderson-holstein-atomic/v1": holstein.Atom,
+    }
     if spec["model"] in discrete and spec["energy_unit"] == "E_star":
         model = discrete[spec["model"]].from_parameters(spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
@@ -131,7 +135,7 @@ def _unit(key):
     energies = ("levels/energy", "levels/gap", "phase/eta", "thermo/E", "thermo/F")
     if key in energies or key.endswith("/omega"):
         return "E_star"
-    if key in ("green/up", "green/down", "green/nambu"):
+    if key in ("green/up", "green/down", "green/nambu", "phonon/chi"):
         return "1/E_star"
     if key == "phase/phi":
         return "rad"
@@ -141,9 +145,18 @@ def _unit(key):
 
 
 def _solver(model):
+    if isinstance(model, holstein.Atom):
+        return holstein
     if isinstance(model, hund.Dimer):
         return hund
     return junction if isinstance(model, junction.Junction) else siam
+
+
+def _precision_limit(key, value):
+    # The bound itself is much smaller than the absolute precision budget.
+    if key == "spectral/tail_bound":
+        return PRECISION_LIMIT * float(value)
+    return PRECISION_LIMIT
 
 
 def _evaluate(model):
@@ -152,6 +165,8 @@ def _evaluate(model):
     values, changes = {}, {}
     integer_data = (
         "green/index",
+        "phonon/index",
+        "spectral/sideband",
         "levels/N_up",
         "levels/N_down",
         "levels/two_S",
@@ -164,20 +179,21 @@ def _evaluate(model):
         "green/nambu",
         "phase/eta",
         "local/pair",
-        "spectral/weight",
     )
     with mp.workdps(PRECISIONS[1]):
         for key, raw in high.items():
             if key in integer_data:
                 dtype = np.int32
-            elif key in complex_data:
+            elif key in complex_data or (
+                key == "spectral/weight" and isinstance(model, junction.Junction)
+            ):
                 dtype = np.complex128
             else:
                 dtype = np.float64
             value = np.asarray(raw, dtype=dtype)
             delta = np.asarray(raw, dtype=object) - np.asarray(low[key], dtype=object)
             change = float(np.max(np.abs(delta)))
-            if not np.all(np.isfinite(value)) or not change <= PRECISION_LIMIT:
+            if not np.all(np.isfinite(value)) or not change <= _precision_limit(key, value):
                 raise ValueError(f"{key}: insufficient precision (change {change:.3g})")
             if not np.array_equal(value, np.asarray(low[key], dtype=dtype)):
                 raise ValueError(f"{key}: rounding depends on working precision")
@@ -185,17 +201,19 @@ def _evaluate(model):
     return values, changes
 
 
-def _estimate(value):
+def _estimate(key, value):
     if value.dtype.kind == "i":
         return 0.0
     # One ULP at the largest magnitude covers rounding of both complex components.
-    return ulp(float(np.max(np.abs(value)))) + PRECISION_LIMIT
+    return ulp(float(np.max(np.abs(value)))) + _precision_limit(key, value)
 
 
 def _identity(problem):
     method = "full ED (star basis)"
     if isinstance(problem.model, junction.Junction):
         method = "analytic (superconducting atom)"
+    elif isinstance(problem.model, holstein.Atom):
+        method = "analytic (displaced oscillator)"
     return {
         "format": FORMAT,
         "id": problem.id,
@@ -223,7 +241,7 @@ def generate(problem, destination):
             dataset = archive.create_dataset(key, data=value, track_times=False)
             dataset.attrs["unit"] = _unit(key)
             dataset.attrs["precision_change"] = changes[key]
-            dataset.attrs["estimated_abs_error"] = _estimate(value)
+            dataset.attrs["estimated_abs_error"] = _estimate(key, value)
 
 
 def verify(problem, path):
@@ -244,9 +262,10 @@ def verify(problem, path):
             ds = archive[key]
             if ds.dtype != value.dtype or not np.array_equal(ds[()], value):
                 raise ValueError(f"{path}: {key} differs from the recomputed reference")
-            if ds.attrs["unit"] != _unit(key) or ds.attrs["estimated_abs_error"] != _estimate(value):
+            estimate = _estimate(key, value)
+            if ds.attrs["unit"] != _unit(key) or ds.attrs["estimated_abs_error"] != estimate:
                 raise ValueError(f"{path}: {key} has inconsistent units or error estimate")
-            if not 0 <= ds.attrs["precision_change"] <= PRECISION_LIMIT:
+            if not 0 <= ds.attrs["precision_change"] <= _precision_limit(key, value):
                 raise ValueError(f"{path}: {key} failed the precision check")
     return calculated
 

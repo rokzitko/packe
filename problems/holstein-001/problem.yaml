@@ -1,0 +1,23 @@
+id: holstein-001
+revision: 1
+title: Anderson–Holstein atom with attractive effective interaction
+model: anderson-holstein-atomic/v1
+energy_unit: E_star
+
+# No hybridization or field. X = b + b^dagger; coupling +g (n_d - 1) X.
+# The oscillator is infinite. max_sideband limits the spectral sum, not its Hilbert space.
+parameters:
+  epsilon_d: -0.33
+  U: 0.6
+  omega_0: 0.25
+  g: 0.3
+  beta: 12
+  n_iw: 50
+  max_sideband: 40
+
+source:
+  atomic_limit_doi: 10.1088/0953-8984/14/3/312
+  thermal_oscillator_doi: 10.1103/PhysRevB.83.085401
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  file: docs/docs/nrginit-workflow.md
