@@ -30,6 +30,7 @@ estimates and executable checks. The model definition is independent of the solv
 | [atom-002](problems/atom-002/) | 1 | Asymmetric Hubbard atom | Thermal transfer of spectral weight |
 | [atom-003](problems/atom-003/) | 1 | Hubbard atom in a field | Spin-resolved poles and magnetization |
 | [siam-007](problems/siam-007/) | 1 | Explicit two-site Wilson bath | Full star ED and direct chain NRG with no truncation |
+| [holstein-002](problems/holstein-002/) | 1 | Hybridized Anderson–Holstein impurity | Screening, phonon occupation and charge–displacement correlation |
 
 Entries are candidates for scientific review. The equilibrium
 finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)

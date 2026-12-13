@@ -18,6 +18,15 @@ def data(name):
 
 
 class Valence(unittest.TestCase):
+    def test_hybridized_oscillator(self):
+        x = data("holstein-002")
+        n = x["local/n_ph"]
+        self.assertTrue(np.all(x["local/charge_displacement"] < 0))
+        self.assertGreater(n[-1], 0.02)
+        self.assertLess(x["thermo/S_imp"][-1], 0.001)
+        self.assertLess(np.max(abs(n - x["convergence/oscillator/local/n_ph"])), 2e-5)
+        self.assertGreater(x["uncertainty/local/n_ph"][0], 0.08)
+
     def test_cthyb_independent_replicas(self):
         for i in (4, 5, 6):
             p = load_problem(PROBLEMS / f"siam-00{i}")

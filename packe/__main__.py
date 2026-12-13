@@ -79,10 +79,14 @@ def compare_table(path, data, atol):
         error = max_error("spectral/A", density, data["spectral/A"], atol)
         print(f"Per spin: max |delta A| = {error:.6g} over {len(omega)} energies")
         return
-    if "thermo/T" in data and "local/n_d" in data:
-        keys = ["thermo/S_imp", "thermo/Tchi_imp", "local/n_d", "local/double"]
-        if "local/Sz" in data:
-            keys.append("local/Sz")
+    if "thermo/T" in data and "local/double" in data:
+        keys = ["thermo/S_imp", "thermo/Tchi_imp"]
+        if "local/n_ph" in data:
+            keys.extend(("local/double", "local/n_ph", "local/charge_displacement"))
+        else:
+            keys.extend(("local/n_d", "local/double"))
+            if "local/Sz" in data:
+                keys.append("local/Sz")
         continuum.check_temperatures(rows[:, 0], data["thermo/T"])
         for key, values in zip(keys, rows[:, 1:].T, strict=True):
             error = max_error(key, values, data[key], atol)
@@ -525,6 +529,7 @@ def main():
         "omega X Y (increasing) or T X Y (decreasing) for Kondo scattering; "
         "T S_imp Tchi_imp X Y for kondo-003/004, "
         "T S_imp Tchi_imp n_d double [Sz] for siam-004/005/006 (Sz only for 006), "
+        "T S_imp Tchi_imp double n_ph charge_displacement for holstein-002, "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), "
         "omega then Re/Im pairs for 4 x 4 matrices in row-major order: G [Sigma [F]] (soc-001), "

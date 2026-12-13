@@ -116,8 +116,8 @@ dumpflow=1
         continuum.check_temperatures(t, grid)
         xi = thermo.hoppings(case.Lambda, z, nmax, exponent=self.exponent)
         max_error("relative hopping", rows["xi"] / xi, np.ones(nmax + 1), 1e-12)
-        seed = self.seed(t[0])
-        error = max_error("seed", [entropy[0], square[0], mean[0]], seed, 1e-11)
+        seed = self.seed(t[0], case)
+        error = max_error("seed", [entropy[0], square[0], mean[0]], seed[:3], 1e-11)
         clean = self.channels * np.array([thermo.host(xi[:n], t[n], paired=True) for n in indices])
         curves = {
             "thermo/S_imp": entropy[indices] - clean[:, 0],
@@ -242,7 +242,7 @@ width_custom=26
         H += np.sqrt(2 * float(self.Gamma) / np.pi) * (hop + hop.T)
         return H, (n - m + a.T @ a - b.T @ b).diagonal() / 2, n + m
 
-    def seed(self, T):
+    def seed(self, T, case):
         H, sz, _ = self.seed_matrix()
         return trace(H, sz, T)
 
@@ -343,7 +343,7 @@ broaden=false
         electron = np.kron(np.eye(len(m)), up.T)
         return H, np.repeat(m, 4) + np.tile(sz.diagonal(), len(m)), electron
 
-    def seed(self, T):
+    def seed(self, T, case):
         H, sz, _ = self.operators()
         return trace(H, sz, T)
 

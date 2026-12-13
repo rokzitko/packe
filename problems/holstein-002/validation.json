@@ -1,0 +1,91 @@
+{
+  "id": "holstein-002",
+  "revision": 1,
+  "problem_sha256": "74aa25ac5365a2b7d40d5f910ad77fb986b5498f243104bd58f4d3813bb60773",
+  "reference_sha256": "d58410fa22f7aca63fcf6ec1a1101a342dc3ce92d6bc5b016486bdd5b4f58855",
+  "nrg": {
+    "platform": "Darwin arm64",
+    "versions": {
+      "nrg": "nrg 2026.12",
+      "nrginit++": "nrginit++ 2026.12"
+    },
+    "inputs_sha256": "973c98f30700b2d17e052d8bfd4947c9249b883dc55e757d03a08553f61e2f6d"
+  },
+  "study": {
+    "runs": 40,
+    "series": {
+      "primary": {
+        "Lambda": 2.154434690031884,
+        "keep": 1000,
+        "Nmax": 37,
+        "target_beta": 1.6,
+        "max_error": {
+          "seed": 4.440892098500626e-16,
+          "half_filling": 2.220446049250313e-14,
+          "local": 2.6645352591003757e-15
+        }
+      },
+      "coarser": {
+        "Lambda": 3.1622776601683795,
+        "keep": 1000,
+        "Nmax": 25,
+        "target_beta": 1.6,
+        "max_error": {
+          "seed": 8.881784197001252e-16,
+          "half_filling": 2.7422508708241367e-14,
+          "local": 3.552713678800501e-15
+        }
+      },
+      "fewer": {
+        "Lambda": 2.154434690031884,
+        "keep": 700,
+        "Nmax": 37,
+        "target_beta": 1.6,
+        "max_error": {
+          "seed": 4.440892098500626e-16,
+          "half_filling": 1.5654144647214707e-14,
+          "local": 2.6645352591003757e-15
+        }
+      },
+      "window": {
+        "Lambda": 2.154434690031884,
+        "keep": 1000,
+        "Nmax": 36,
+        "target_beta": 2.0,
+        "max_error": {
+          "seed": 8.881784197001252e-16,
+          "half_filling": 2.220446049250313e-14,
+          "local": 2.220446049250313e-15
+        }
+      },
+      "oscillator": {
+        "Lambda": 2.154434690031884,
+        "keep": 1000,
+        "Nmax": 37,
+        "target_beta": 1.6,
+        "max_error": {
+          "seed": 8.881784197001252e-16,
+          "half_filling": 3.4861002973229915e-14,
+          "local": 4.884981308350689e-15
+        }
+      }
+    },
+    "twists": [
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1.0
+    ],
+    "max_estimated_abs_error": {
+      "thermo/S_imp": 0.11998200221820055,
+      "thermo/Tchi_imp": 0.004048458858551596,
+      "local/double": 0.0005329623803884409,
+      "local/n_ph": 0.08847296585693665,
+      "local/charge_displacement": 0.001085779079315119
+    }
+  }
+}

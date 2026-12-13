@@ -208,7 +208,7 @@ class Problem:
 
 
 def load_problem(directory):
-    from . import chains
+    from . import chains, vibronic
 
     text = (directory / "problem.yaml").read_text(encoding="utf-8")
     # BaseLoader preserves the decimal literals, including the field and temperature.
@@ -219,6 +219,7 @@ def load_problem(directory):
         "siam-flat-symmetric/v1": FlatBand,
         "siam-flat-local/v1": chains.Anderson,
         "siam-wilson-2/v1": wilson.Wilson,
+        "anderson-holstein-flat/v1": vibronic.Phonon,
         "kondo-flat-2ch/v1": TwoChannelKondo,
         "kondo-flat-1ch/v1": chains.Exchange,
         "resonant-level-pseudogap/v1": Pseudogap,
