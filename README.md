@@ -54,6 +54,9 @@ measures NRG spectral errors against the exact solution. The
 spectra from complex response functions at fixed resolution. The
 [two-channel scattering problem](problems/kondo-002/) tests the vanishing
 single-electron amplitude independently of the residual entropy.
+For [three interacting Anderson models](problems/CTHYB.md), independently
+seeded TRIQS/CT-HYB calculations check the charge, double occupation
+and spin polarization directly in the continuum.
 
 ## Reproduce the reference
 

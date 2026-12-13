@@ -1,3 +1,4 @@
+import json
 import shutil
 import tempfile
 import unittest
@@ -6,7 +7,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from packe import sweep
+from packe import cthyb, sweep
 from packe.__main__ import compare_table
 from packe.reference import PROBLEMS, load_problem
 
@@ -17,6 +18,22 @@ def data(name):
 
 
 class Valence(unittest.TestCase):
+    def test_cthyb_independent_replicas(self):
+        for i in (4, 5, 6):
+            p = load_problem(PROBLEMS / f"siam-00{i}")
+            path = p.directory / "cthyb.json"
+            target = data(p.id)
+            report = cthyb.compare(p, target, path)
+            self.assertEqual(len(report["checks"]), 6)
+        with tempfile.TemporaryDirectory() as work:
+            copy = Path(work) / "replicas.json"
+            record = json.loads(path.read_text())
+            batch = record["batches"][0]["samples"]
+            batch[1] = batch[0]
+            copy.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "replicas"):
+                cthyb.compare(p, target, copy)
+
     def test_gate_and_polarization(self):
         a, b, field = (data(f"siam-00{i}") for i in (4, 5, 6))
         self.assertTrue(np.all(a["local/n_d"] > b["local/n_d"]))

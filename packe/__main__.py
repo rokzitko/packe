@@ -13,6 +13,7 @@ import numpy as np
 from . import (
     chains,
     continuum,
+    cthyb,
     flat,
     holstein,
     hund,
@@ -258,10 +259,12 @@ def check(problem, args):
         raise ValueError("Use verify --from-runs with rlm-001 --nrg")
     if (
         args.command == "verify"
-        and args.triqs
-        and not isinstance(problem.model, (siam.Star, hund.Dimer, soc.SpinOrbit))
+        and (args.triqs or args.cthyb_file)
+        and not isinstance(problem.model, (siam.Star, hund.Dimer, soc.SpinOrbit, chains.Anderson))
     ):
         raise ValueError(f"{problem.id} has no associated TRIQS archive")
+    if args.command == "verify" and args.cthyb_file and not isinstance(problem.model, chains.Anderson):
+        raise ValueError("--cthyb-file requires siam-004, siam-005 or siam-006")
     method = native_method(problem.model)
     if method:
         data, study, info = method.verify(problem, path)
@@ -284,6 +287,11 @@ def check(problem, args):
         check_dynamics(problem, args, data, report, path)
     elif method is sweep:
         print(f"{problem.id} r{problem.revision}: verified {study['runs']} native calculations")
+        if args.triqs or args.cthyb_file:
+            result = cthyb.compare(problem, data, args.cthyb_file or problem.directory / "cthyb.json")
+            report["cthyb"] = result
+            largest = max(abs(row["delta"]) / row["se"] for row in result["checks"])
+            print(f"TRIQS/CT-HYB: maximum difference {largest:.3g} Monte Carlo standard errors")
         if args.nrg:
             report["replay"] = sweep.reproduce(problem, path, args.jobs)
             error = max(report["replay"]["max_abs_error"].values())
@@ -496,7 +504,10 @@ def main():
     test = commands.add_parser("verify", help="verify the reference and check selected solvers")
     test.add_argument("--nrg", action="store_true", help="run the native initializer and nrg from PATH")
     test.add_argument("--from-runs", type=Path, help="reuse a full rlm-001 calibration sweep with --nrg")
-    test.add_argument("--triqs", action="store_true", help="download and cache pinned TRIQS archives")
+    test.add_argument(
+        "--triqs", action="store_true", help="check TRIQS archives or local CT-HYB replicas"
+    )
+    test.add_argument("--cthyb-file", type=Path, help="check independent CT-HYB replicas from this file")
     test.add_argument("--report", type=Path, help="write a new JSON comparison report")
     compare = commands.add_parser("compare", help="check solver output against a verified reference")
     for command in (build, test, compare):
