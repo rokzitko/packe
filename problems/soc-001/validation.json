@@ -1,0 +1,86 @@
+{
+  "id": "soc-001",
+  "revision": 1,
+  "problem_sha256": "6d46af4c0c3aa8688d3f6e44e1644821cff7f047a0db274aaaf73293c51a0b5c",
+  "reference_sha256": "3c453e40ff250818c7cc86afd798fc3652932693bdf699b24cc04e2067107d45",
+  "datasets_reproduced": 25,
+  "solver_atol": 1e-12,
+  "grid_atol": 1e-13,
+  "ed_max_abs_error": {
+    "levels/energy": 5.329070518200751e-15,
+    "levels/N": 0.0,
+    "levels/parity": 0.0,
+    "thermo/E": 8.881784197001252e-16,
+    "thermo/F": 8.881784197001252e-16,
+    "thermo/S": 2.220446049250313e-15,
+    "thermo/C": 2.220446049250313e-15,
+    "local/rho": 5.6066262743570405e-15,
+    "local/n": 4.440892098500626e-16,
+    "local/Sx": 9.853229343548264e-16,
+    "local/double": 8.326672684688674e-17,
+    "local/interaction": 4.440892098500626e-16,
+    "local/particle_current": 5.551115123125783e-17,
+    "spectral/states": 0.0,
+    "spectral/channel": 0.0,
+    "spectral/omega": 7.549516567451064e-15,
+    "spectral/weight": 2.7200474870023772e-15,
+    "green/index": 0.0,
+    "green/omega": 7.105427357601002e-15,
+    "green/Delta": 2.220446049250313e-16,
+    "green/matrix": 2.5215051588229035e-15,
+    "self_energy/mixed": 1.1046797549572284e-15,
+    "self_energy/matrix": 1.321167474888923e-14,
+    "self_energy/static": 4.221735333356146e-15,
+    "self_energy/moment": 7.641339014550265e-15
+  },
+  "nrg": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "input_sha256": {
+      "param": "c87649eb127a1b319378c6e70bd63d08daae9878b5a22e3a57af2b3d858540ff",
+      "soc.m": "4c08fb53889d86fe0da7160baa161ba23667047ead30e0741050888c802b4de2",
+      "modeloperators.m": "2ff6f12cb6e6e436cd8e0e44a5fcb200b5793694a867a5b5ee5b45addd7f0147",
+      "chain.dat": "e2130c444fa08f5ebae8a51718aa1cfb7996d604665afa9da61e214312eba428"
+    },
+    "states": 256,
+    "charge_sectors": 9,
+    "frequencies": 50,
+    "max_abs_error": {
+      "levels/energy": 1.865174681370263e-14,
+      "local/rho": 4.440892098500626e-16,
+      "local/n": 8.881784197001252e-16,
+      "local/double": 1.6653345369377348e-16,
+      "local/Sx": 3.400058012914542e-16,
+      "local/interaction": 0.0,
+      "local/particle_current": 7.840950111415168e-16,
+      "thermo/E": 2.6645352591003757e-15,
+      "thermo/F": 8.881784197001252e-16,
+      "thermo/S": 6.661338147750939e-15,
+      "thermo/C": 5.10702591327572e-15,
+      "green/matrix": 5.8939971253070535e-15,
+      "self_energy/mixed": 1.7520707107365752e-15,
+      "self_energy/matrix": 2.1760444317514223e-14
+    }
+  },
+  "triqs": {
+    "commit": "e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f",
+    "frequencies": 100,
+    "solvers": {
+      "atomdiag": {
+        "max_abs_error": {
+          "green/matrix": 2.5303038167402222e-14
+        },
+        "within_tolerance": true
+      },
+      "pyed": {
+        "max_abs_error": {
+          "green/matrix": 8.989818423714095e-16
+        },
+        "within_tolerance": true
+      }
+    }
+  }
+}

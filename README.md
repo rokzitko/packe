@@ -17,12 +17,16 @@ estimates and executable checks. The model definition is independent of the solv
 | [pseudogap-001](problems/pseudogap-001/) | 1 | Resonant level, square-root pseudogap | Continuum thermodynamics, local spectrum and bound states, checked by bath quadrature and NRG Ljubljana |
 | [quench-001](problems/quench-001/) | 1 | Sudden gate shift of the Anderson impurity in `siam-001` | Occupation dynamics, work probabilities and Loschmidt echo, checked with time-dependent NRG Ljubljana |
 | [ssh-001](problems/ssh-001/) | 1 | Resonant level coupled to a dimerized chain | Boundary modes, impurity thermodynamics and local spin response, checked by open-chain ED and NRG Ljubljana |
+| [soc-001](problems/soc-001/) | 1 | Spin-mixing dimer with complex hopping, two bath orbitals | Matrix Green function, self-energy and circulating current, checked by ED, NRG Ljubljana and TRIQS archives |
 
-All nine entries are candidates for scientific review. The two equilibrium
-finite-bath entries [siam-001](problems/siam-001/) and [hund-001](problems/hund-001/)
+All ten entries are candidates for scientific review. The equilibrium
+finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)
+and [soc-001](problems/soc-001/)
 contain all many-body energies, thermodynamics, occupations, spectral weights
 and Matsubara Green functions. The [Kanamori dimer](problems/hund-001/) includes
 spin exchange, pair hopping and off-diagonal orbital spectra.
+The [spin-mixing dimer](problems/soc-001/) tests all 16 spin-orbital components
+of the self-energy using both Dyson's equation and the equation of motion.
 The flat-band entries follow the entropy and
 uniform spin susceptibility through [screening](problems/siam-002/) and
 [overscreening](problems/kondo-001/). They include the underlying shell data
@@ -55,6 +59,7 @@ python -m packe verify holstein-001
 python -m packe verify pseudogap-001
 python -m packe verify quench-001
 python -m packe verify ssh-001
+python -m packe verify soc-001
 python -m unittest discover -s tests -v
 ```
 
@@ -75,6 +80,8 @@ For `quench-001` it checks the forward and reverse work distributions and
 compares both time traces with direct propagation in the full Fock space.
 For `ssh-001` it solves the semi-infinite chain at both terminations and
 compares the results with diagonalization of 97- and 98-site baths.
+For `soc-001` it evaluates 25 datasets at two precisions in the spin-$x$
+basis and independently checks them in the original spin-$z$ basis.
 
 To generate a separate copy of the exact-diagonalization reference and verify it:
 
@@ -92,22 +99,27 @@ file hashes.
 ```sh
 python -m packe verify siam-001 --nrg --triqs --report runs/comparison.json
 python -m packe verify hund-001 --nrg --triqs --report runs/dimer-comparison.json
+python -m packe verify soc-001 --nrg --triqs --report runs/soc-comparison.json
 ```
 
 - `--nrg` runs [NRG Ljubljana](https://github.com/rokzitko/nrgljubljana) natively.
   For the Anderson models put `nrginit++` and `nrg` from the 2026.12 series on `PATH`
   ([source build](https://github.com/rokzitko/nrgljubljana#advanced-compilation-from-source)).
   Each run preserves its inputs, logs and outputs under `runs/<problem>/nrg-*/`.
-  `siam-001` and `hund-001` use exact chains, full state retention and direct FDM Matsubara evaluation.
-- `--triqs` downloads three small HDF5 archives per problem from the pinned
+  All three calculations above use exact chains, full state retention and direct FDM
+  Matsubara evaluation. For `soc-001` use [a build with `SYM_ALL=ON`](problems/soc-001/#reproduction)
+  for charge-only `U1` symmetry.
+- `--triqs` downloads the AtomDiag and PyED HDF5 archives from the pinned
   [TRIQS benchmarks](https://github.com/TRIQS/benchmarks/tree/e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f).
+  For `siam-001` and `hund-001` it also downloads the Pomerol archive.
   It verifies their SHA-256 digests on every use and caches them under `runs/`.
   Reading the archives requires only the Python dependencies above. The
   case notes explain the Pomerol residue cutoff for
   [scalar](problems/siam-001/#cross-checks) and [matrix](problems/hund-001/#cross-checks) spectra.
 
 Either option can be used separately. The saved comparisons for
-[siam-001](problems/siam-001/validation.json) and [hund-001](problems/hund-001/validation.json)
+[siam-001](problems/siam-001/validation.json), [hund-001](problems/hund-001/validation.json)
+and [soc-001](problems/soc-001/validation.json)
 record the input hashes, program versions and maximum deviations by observable.
 
 For `siam-002`, use a build with `SYM_MORE=ON` for spin and isospin symmetry.
@@ -203,6 +215,15 @@ matrix element in order `00 01 10 11`, first for spin up, then for spin down.
 
 ```sh
 python -m packe compare hund-001 dimer.dat --atol 1e-10
+```
+
+For [soc-001](problems/soc-001/#comparing-another-solver), give $\omega_n$
+followed by the $4\times4$ Green function, optionally the self-energy and
+then the mixed correlator $\Sigma G$. Each matrix uses real/imaginary pairs
+in row-major order, with indices $(0\uparrow,1\uparrow,0\downarrow,1\downarrow)$.
+
+```sh
+python -m packe compare soc-001 matrix.dat --atol 1e-10
 ```
 
 For the flat bands and the pseudogap, provide the three columns `T/D S_imp Tchi_imp` in

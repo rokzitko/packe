@@ -21,3 +21,4 @@ jobs:
         run: |
           python -m packe verify siam-001 --triqs
           python -m packe verify hund-001 --triqs
+          python -m packe verify soc-001 --triqs

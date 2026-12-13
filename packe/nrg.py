@@ -11,7 +11,7 @@ from hashlib import sha256
 
 import numpy as np
 
-from . import holstein, quench, ssh, thermo
+from . import holstein, quench, soc, ssh, thermo
 from .hund import Dimer
 from .reference import GRID_ATOL, SOLVER_ATOL, max_error
 
@@ -45,6 +45,8 @@ def _star_observables(model):
 
 
 def _inputs(model, *, gate=None):
+    if isinstance(model, soc.SpinOrbit):
+        return _soc_inputs(model)
     theta, onsite, hopping = chain(model)
     operators, local = _star_observables(model)
     files = {}
@@ -152,34 +154,35 @@ def _levels(directory, reference):
 
 
 def _sector_levels(directory, counts):
-    """Verify all sectors labelled by charge and either 2 Sz + 1 (QSZ) or 2 S + 1 (QS)."""
+    """Verify charge sectors, optionally resolved by 2 Sz + 1 (QSZ) or 2 S + 1 (QS)."""
     lines = (directory / "subspaces.dat").read_text().strip().splitlines()
     if lines[:2] != ["Iteration 0", f"len_dm={len(counts)}"]:
-        raise ValueError("Expected one NRG iteration with all charge and spin sectors")
+        raise ValueError("Expected one NRG iteration with all sectors")
     retained = {}
     for line in lines[2:]:
-        match = re.fullmatch(r"I=(-?\d+)\s+(-?\d+)\s+kept=(\d+)\s+total=(\d+)", line.strip())
+        match = re.fullmatch(r"I=(-?\d+(?:\s+-?\d+)?)\s+kept=(\d+)\s+total=(\d+)", line.strip())
         if not match:
             raise ValueError(f"Bad subspace record: {line}")
-        q, s, kept, total = map(int, match.groups())
-        if kept != total or (q, s) in retained:
+        sector = tuple(map(int, match[1].split()))
+        kept, total = int(match[2]), int(match[3])
+        if kept != total or sector in retained:
             raise ValueError(f"Truncated or duplicate sector: {line}")
-        retained[q, s] = kept
+        retained[sector] = kept
     if retained != counts:
         raise ValueError("Incorrect sector dimensions")
 
     levels = defaultdict(list)
     for line in (directory / "report.nrg").read_text().splitlines():
         if line.startswith("I="):
-            match = re.match(r"I=(-?\d+)\s+(-?\d+)\s+n=(\d+)\s+E=(\S+)", line)
+            match = re.match(r"I=(-?\d+(?:\s+-?\d+)?)\s+n=(\d+)\s+E=(\S+)", line)
             if not match:
                 raise ValueError(f"Bad energy record: {line}")
-            q, s, i = map(int, match.groups()[:3])
-            if i != len(levels[q, s]):
+            sector = tuple(map(int, match[1].split()))
+            if int(match[2]) != len(levels[sector]):
                 raise ValueError(f"Missing or duplicate level: {line}")
-            levels[q, s].append(float(match[4]))
+            levels[sector].append(float(match[3]))
     if {k: len(v) for k, v in levels.items()} != counts:
-        raise ValueError("Incomplete charge and spin spectrum")
+        raise ValueError("Incomplete sector spectrum")
     return levels
 
 
@@ -219,6 +222,8 @@ def _star_equilibrium(model, reference, directory):
 
 
 def compare(model, reference, directory):
+    if isinstance(model, soc.SpinOrbit):
+        return _soc_compare(model, reference, directory)
     values = _star_equilibrium(model, reference, directory)
     errors = {k: max_error(k, v, reference[k], SOLVER_ATOL) for k, v in values.items()}
     operators, _ = _star_observables(model)
@@ -285,6 +290,149 @@ def run(model, reference, directory):
         if "WARNING:" in (directory / f"{tool}.log").read_text():
             raise ValueError(f"{directory}: check warnings in {tool}.log")
     return {**provenance, **compare(model, reference, directory)}
+
+
+def _soc_density_ops():
+    # customfdm prints real expectation values. Measure both Hermitian parts
+    # of d_j^dagger d_i separately, without assuming spin-interchange symmetry.
+    ops = {}
+    for i in range(4):
+        for j in range(i, 4):
+            a = f"nc[creators[[{j + 1}]],conj[creators[[{i + 1}]]]]"
+            ops[f"R{i}{j}"] = a if i == j else f"({a} + conj[{a}])/2"
+            if i != j:
+                ops[f"I{i}{j}"] = f"-I ({a} - conj[{a}])/2"
+    return ops
+
+
+def _soc_inputs(model):
+    # Choose the last Wilson orbital to be b1. Its only link is to
+    # f0 = (V d1 - t_bath b0)/xi; the orthogonal combination is a[].
+    xi = math.hypot(float(model.V), float(model.t_bath))
+    if not xi:
+        raise ValueError("The spin-orbit dimer requires a coupled final site")
+    density = _soc_density_ops()
+    spectra = [f"{op}{i}-D{j}" for op in ("D", "Q") for i in range(4) for j in range(4)]
+    param = f"""[extra]
+eps0={model.epsilon[0]}
+eps1={model.epsilon[1]}
+mu={model.mu}
+t={model.t}
+alpha={model.alpha}
+eb={model.E[0]}
+tb={model.t_bath}
+V={model.V}
+U={model.U}
+Up={model.U_parallel}
+
+[param]
+model=soc.m
+symtype=U1
+options=COMPLEX
+tri=none
+chain_file=chain.dat
+bandrescale=1
+Lambda=2
+z=1
+Ninit=0
+Nmax=1
+data_has_rescaled_energies=false
+absolute=true
+ops=I {" ".join(density)} n_d n1 n_d_ud double1 SXd sx1 interaction J01 D0 D1 D2 D3 Q0 Q1 Q2 Q3
+specd={" ".join(spectra)}
+reim=true
+"""
+    return {
+        "param": param + _fdm_parameters(model, "zheev", 256),
+        "soc.m": """def1ch[2];
+norm = Sqrt[extraV^2 + extratb^2];
+dot = ((extraV f[#1,0,#2] + extratb a[#1,#2])/norm)&;
+bath = ((extraV a[#1,#2] - extratb f[#1,0,#2])/norm)&;
+link = - (extrat + I extraalpha) (hoppingElement[d[],dot,UP,UP] + hoppingElement[d[],dot,DO,DO])
+       - I extraalpha (hoppingElement[d[],dot,UP,DO] + hoppingElement[d[],dot,DO,UP]);
+Hint = extraU nc[number[d[],UP] + number[dot,UP], number[d[],DO] + number[dot,DO]]
+     + extraUp (nc[number[d[],UP],number[dot,UP]] + nc[number[d[],DO],number[dot,DO]]);
+H = (eps0 - mu) number[d[]] + (eps1 - mu) number[dot] + link + conj[link] + Hint
+  + eb number[bath] + V hop[d[],bath];
+""",
+        "modeloperators.m": """mtSingletOp["n1", number[dot]];
+mtSingletOp["double1", hubbard[dot]];
+mtSingletOp["sx1", spinx[dot]];
+mtSingletOp["interaction", Hint];
+mtSingletOp["J01", I (link - conj[link])];
+creators = {creation[d[],UP], dot[CR,UP], creation[d[],DO], dot[CR,DO]};
+"""
+        + "".join(
+            f'mtDoubletOp["D{i}", creators[[{i + 1}]]];\n'
+            f'mtDoubletOp["Q{i}", komutator[Hint, creators[[{i + 1}]]]];\n'
+            for i in range(4)
+        )
+        + "".join(f'mtSingletOp["{name}", {expr}];\n' for name, expr in density.items()),
+        "chain.dat": f"""# mixchain Wilson chain
+# version=2 channels=1 Nmax=1 z=1 Lambda=2 bandrescale=1 complex=0
+V 0 1 1 0
+E 0 1 1 0
+T 0 1 1 {xi:.17g}
+E 1 1 1 {model.E[1]}
+""",
+    }
+
+
+def _soc_compare(model, reference, directory):
+    if not (directory / "DONE").is_file():
+        raise ValueError("NRG did not finish")
+    counts = {(n - 4,): math.comb(8, n) for n in range(9)}
+    levels = _sector_levels(directory, counts)
+    energy = np.empty(256)
+    for (q,), values in levels.items():
+        # Merge the two reference parities within each U1 charge sector.
+        index = np.flatnonzero(reference["levels/N"] == q + 4)
+        energy[index[np.argsort(reference["levels/energy"][index])]] = values
+    thermo = _row(directory / "tdfdm", ["T", "E_fdm", "C_fdm", "F_fdm", "S_fdm"])
+    fields = ["T", "I", "n_d", "n1", "n_d_ud", "double1", "SXd", "sx1", "interaction", "J01"]
+    local = _row(directory / "customfdm", [*fields, *_soc_density_ops()])
+    for row in (thermo, local):
+        max_error("T", row["T"], 1 / float(model.beta), GRID_ATOL)
+    max_error("identity", local["I"], 1, SOLVER_ATOL)
+    rho = np.empty((4, 4), complex)
+    for i in range(4):
+        rho[i, i] = local[f"R{i}{i}"]
+        for j in range(i + 1, 4):
+            rho[i, j] = local[f"R{i}{j}"] + 1j * local[f"I{i}{j}"]
+            rho[j, i] = rho[i, j].conjugate()
+    values = {
+        "levels/energy": energy,
+        "local/rho": rho,
+        "local/n": [local["n_d"], local["n1"]],
+        "local/double": [local["n_d_ud"], local["double1"]],
+        "local/Sx": [local["SXd"], local["sx1"]],
+        "local/interaction": local["interaction"],
+        "local/particle_current": local["J01"],
+    }
+    for key in ("E", "F", "S", "C"):
+        values[f"thermo/{key}"] = thermo[f"{key}_fdm"]
+    errors = {k: max_error(k, v, reference[k], SOLVER_ATOL) for k, v in values.items()}
+
+    omega = reference["green/omega"][model.n_iw :]
+    green, mixed = np.empty((2, len(omega), 4, 4), complex)
+    for op, matrix in (("D", green), ("Q", mixed)):
+        for i, j in np.ndindex(4, 4):
+            path = directory / f"spec_FDMmats_dens_{op}{i}-D{j}.dat"
+            matrix[:, i, j] = _matsubara(path, omega)
+    # The first operator is conjugated. Q_i^dagger = [H_int, d_i^dagger]
+    # gives F = Sigma G; the order of the matrix factors matters.
+    for key, matrix in (
+        ("green/matrix", green),
+        ("self_energy/mixed", mixed),
+        ("self_energy/matrix", mixed @ np.linalg.inv(green)),
+    ):
+        errors[key] = max_error(key, matrix, reference[key][model.n_iw :], SOLVER_ATOL)
+    return {
+        "states": len(energy),
+        "charge_sectors": len(levels),
+        "frequencies": len(omega),
+        "max_abs_error": errors,
+    }
 
 
 def _series(directory, cases, *, checkpoints=()):

@@ -1,4 +1,4 @@
-"""Compare spin-resolved Green functions with pinned TRIQS benchmark archives."""
+"""Compare scalar and matrix Green functions with pinned TRIQS benchmark archives."""
 
 from hashlib import sha256
 from io import BytesIO
@@ -10,6 +10,7 @@ import yaml
 
 from .hund import Dimer
 from .reference import SOLVER_ATOL, max_error
+from .soc import SpinOrbit
 
 
 def _read(block, model):
@@ -25,6 +26,8 @@ def _read(block, model):
         raise ValueError(f"{mesh.name}: incompatible fermionic frequency grid")
     data = block["data"]
     dim = 2 if isinstance(model, Dimer) else 1
+    if isinstance(model, SpinOrbit):
+        dim = 4
     labels = [str(i).encode() for i in range(dim)]
     for axis in ("left", "right"):
         if not np.array_equal(block[f"indices/{axis}"][:], labels):
@@ -66,8 +69,16 @@ def compare(problem, reference, cache):
     base = f"https://raw.githubusercontent.com/TRIQS/benchmarks/{commit}/{source['directory']}"
     cache = cache / commit
     cache.mkdir(parents=True, exist_ok=True)
+    if isinstance(problem.model, SpinOrbit):
+        solvers = ("atomdiag", "pyed")
+        blocks = (("bl", "matrix"),)
+        grid = "frequencies"
+    else:
+        solvers = ("atomdiag", "pyed", "pomerol")
+        blocks = (("up", "up"), ("dn", "down"))
+        grid = "frequencies_per_spin"
     results = {}
-    for solver in ("atomdiag", "pyed", "pomerol"):
+    for solver in solvers:
         path = cache / f"{solver}.h5"
         if path.exists():
             contents = path.read_bytes()
@@ -81,7 +92,7 @@ def compare(problem, reference, cache):
         with h5py.File(BytesIO(contents), "r") as archive:
             errors = {}
             diagnostic = {}
-            for block, spin in (("up", "up"), ("dn", "down")):
+            for block, spin in blocks:
                 actual = _read(archive[f"G/{block}"], problem.model)
                 key = f"green/{spin}"
                 errors[key] = max_error(f"{solver}/{key}", actual, reference[key])
@@ -93,4 +104,4 @@ def compare(problem, reference, cache):
         results[solver] = {"max_abs_error": errors, "within_tolerance": within}
         if diagnostic:
             results[solver]["cutoff_diagnostic"] = diagnostic
-    return {"commit": commit, "frequencies_per_spin": 2 * problem.model.n_iw, "solvers": results}
+    return {"commit": commit, grid: 2 * problem.model.n_iw, "solvers": results}

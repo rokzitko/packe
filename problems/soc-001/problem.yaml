@@ -1,0 +1,30 @@
+id: soc-001
+revision: 1
+title: Interacting spin-mixing dimer with a complex hopping and two bath orbitals
+model: dimer-soc/v1
+energy_unit: E_star
+
+# TRIQS order: 0 up, 1 up, 0 down, 1 down, for both impurity and bath.
+# Subtract mu only from epsilon. The 0 <- 1 hopping matrix in spin space
+# is -t I - i alpha (I + sigma_x). The bath hopping is -t_bath.
+parameters:
+  epsilon: [0, 0.1]
+  mu: 0.25
+  t: 1
+  alpha: 1
+  E: [0.2, 0.15]
+  t_bath: 0.1
+  V: 1
+  U: 1           # every opposite-spin pair on the impurity
+  U_parallel: 0.3
+  beta: 5
+  n_iw: 50
+
+source:
+  repository: TRIQS/benchmarks
+  commit: e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f
+  directory: Dimer_SOC
+  sha256:
+    model.py: 8e1a7a724f91cb88ce62e893f62d864a38baca652d76895d56ee622fa3d7d77a
+    atomdiag: c6f49134a6bfa5c391be474a9823bb76cb51dd4b8f076f74fc2be3da31cbda65
+    pyed: 683a31bf4e40ee6add378a5c1dd49762c191d9f089d7c5fe83499f66f00cf7a6

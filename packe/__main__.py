@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import continuum, holstein, hund, junction, nrg, pseudogap, quench, siam, ssh, triqs
+from . import continuum, holstein, hund, junction, nrg, pseudogap, quench, siam, soc, ssh, triqs
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
@@ -28,6 +28,9 @@ def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
     rows = np.loadtxt(path, ndmin=2)
+    if "green/matrix" in data:
+        compare_soc(rows, data, atol)
+        return
     if "bath/first" in data:
         compare_ssh(rows, data, atol)
         return
@@ -71,6 +74,19 @@ def compare_table(path, data, atol):
         values = blocks[:, i]
         error = max_error(spin, values, data[f"green/{spin}"][start:], atol)
         print(f"{spin}: max |delta G| = {error:.6g} over {len(omega)} frequencies")
+
+
+def compare_soc(rows, data, atol):
+    if rows.shape[1] not in (33, 65, 97):
+        raise ValueError("Expected omega followed by 4 x 4 complex matrices: G, optionally Sigma and F")
+    omega = rows[:, 0]
+    start = len(data["green/omega"]) // 2 if np.all(omega > 0) else 0
+    max_error("omega", omega, data["green/omega"][start:], GRID_ATOL)
+    matrices = (rows[:, 1::2] + 1j * rows[:, 2::2]).reshape(len(omega), -1, 4, 4)
+    keys = ("green/matrix", "self_energy/matrix", "self_energy/mixed")
+    for i, key in enumerate(keys[: matrices.shape[1]]):
+        error = max_error(key, matrices[:, i], data[key][start:], atol)
+        print(f"{key}: max absolute error = {error:.6g} over {len(omega)} frequencies")
 
 
 def compare_ssh(rows, data, atol):
@@ -161,7 +177,7 @@ def check(problem, args):
     if (
         args.command == "verify"
         and args.triqs
-        and not isinstance(problem.model, (siam.Star, hund.Dimer))
+        and not isinstance(problem.model, (siam.Star, hund.Dimer, soc.SpinOrbit))
     ):
         raise ValueError(f"{problem.id} has no associated TRIQS archive")
     if isinstance(problem.model, Continuum):
@@ -263,7 +279,15 @@ def check_ssh(problem, args, data, report):
 def check_discrete(problem, args, data, report):
     print(f"{problem.id} r{problem.revision}: reproduced all {len(data)} datasets")
     run = nrg.run
-    if isinstance(problem.model, quench.Gate):
+    if isinstance(problem.model, soc.SpinOrbit):
+        ed = soc.diagonalize(problem.model)
+        errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in ed.items()}
+        report["ed_max_abs_error"] = errors
+        print(
+            f"Spin-z basis ED: max |delta G| = {errors['green/matrix']:.6g}, "
+            f"max |delta Sigma| = {errors['self_energy/matrix']:.6g}"
+        )
+    elif isinstance(problem.model, quench.Gate):
         run = nrg.run_quench
         evolved = quench.propagate(problem.model, data["dynamics/time"])
         errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in evolved.items()}
@@ -306,13 +330,17 @@ def check_discrete(problem, args, data, report):
             return
         final = result["convergence"][-1] if "convergence" in result else result
         errors = final["max_abs_error"]
+        response = ""
         if "green/nambu" in errors:
             count = f"{result['runs']} phases"
             green_error = errors["green/nambu"]
+        elif "green/matrix" in errors:
+            count = f"{final['states']} states"
+            green_error = errors["green/matrix"]
+            response = f", max |delta Sigma| = {errors['self_energy/matrix']:.6g}"
         else:
             count = f"{final['states']} states"
             green_error = max(errors["green/up"], errors["green/down"])
-        response = ""
         if "phonon/chi" in errors:
             count = f"{result['runs']} cutoffs, finest {count}"
             response = f", max |delta chi_X| = {errors['phonon/chi']:.6g}"
@@ -363,6 +391,7 @@ def main():
         "omega A_per_spin (pseudogap-001), "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), "
+        "omega then Re/Im pairs for 4 x 4 matrices in row-major order: G [Sigma [F]] (soc-001), "
         "T S_imp Tchi_imp (siam-002, kondo-001, pseudogap-001), "
         "pole weight or end followed by T S_imp Tchi_imp Tchi_loc / omega Gamma A / "
         "omega_n ReDelta ImDelta ReG ImG / nu chi_loc (ssh-001; 0 weak first, 1 strong first), "

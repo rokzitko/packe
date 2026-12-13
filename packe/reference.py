@@ -13,7 +13,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import holstein, hund, junction, pseudogap, quench, siam, ssh
+from . import holstein, hund, junction, pseudogap, quench, siam, soc, ssh
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
@@ -129,6 +129,7 @@ class Problem:
         | junction.Junction
         | holstein.Atom
         | quench.Gate
+        | soc.SpinOrbit
         | ssh.SSH
         | Pseudogap
         | Continuum
@@ -163,6 +164,7 @@ def load_problem(directory):
         "kanamori-dimer-star/v1": hund.Dimer,
         "anderson-holstein-atomic/v1": holstein.Atom,
         "siam-star-gate-quench/v1": quench.Gate,
+        "dimer-soc/v1": soc.SpinOrbit,
     }
     if spec["model"] in discrete and spec["energy_unit"] == "E_star":
         model = discrete[spec["model"]].from_parameters(spec["parameters"])
@@ -190,6 +192,9 @@ def _unit(key, model):
         "thermo/F",
         "thermo/T",
         "green/Delta",
+        "local/interaction",
+        "self_energy/matrix",
+        "self_energy/static",
         "bath/first",
         "spectral/Gamma",
         "work/delta_F",
@@ -202,6 +207,7 @@ def _unit(key, model):
         "green/up",
         "green/down",
         "green/nambu",
+        "green/matrix",
         "phonon/chi",
         "spectral/G_ret",
         "spectral/A",
@@ -213,14 +219,18 @@ def _unit(key, model):
         return "rad"
     if key == "local/current":
         return "e*E_star/hbar"
+    if key == "local/particle_current":
+        return "E_star/hbar"
     if key == "dynamics/time":
         return "hbar/E_star"
-    if key == "work/variance":
+    if key in ("work/variance", "self_energy/moment"):
         return "E_star^2"
     return "1"
 
 
 def _solver(model):
+    if isinstance(model, soc.SpinOrbit):
+        return soc
     if isinstance(model, ssh.SSH):
         return ssh
     if isinstance(model, quench.Gate):
@@ -241,6 +251,10 @@ def _precision_limit(key, value):
     return PRECISION_LIMIT
 
 
+def _relative_weights(key, model):
+    return key == "work/weight" or (key == "spectral/weight" and isinstance(model, soc.SpinOrbit))
+
+
 def _evaluate(model):
     """Estimate precision sensitivity before rounding, then require identical binary64 results."""
     low, high = (_solver(model).solve(model, d) for d in PRECISIONS)
@@ -254,6 +268,10 @@ def _evaluate(model):
         "levels/N_up",
         "levels/N_down",
         "levels/two_S",
+        "levels/N",
+        "levels/parity",
+        "spectral/states",
+        "spectral/channel",
         "spectral/up/states",
         "spectral/down/states",
     )
@@ -262,6 +280,12 @@ def _evaluate(model):
         "green/down",
         "green/nambu",
         "green/Delta",
+        "green/matrix",
+        "local/rho",
+        "self_energy/matrix",
+        "self_energy/static",
+        "self_energy/moment",
+        "self_energy/mixed",
         "spectral/G_ret",
         "dynamics/amplitude",
         "phase/eta",
@@ -272,7 +296,7 @@ def _evaluate(model):
             if key in integer_data:
                 dtype = np.int32
             elif key in complex_data or (
-                key == "spectral/weight" and isinstance(model, junction.Junction)
+                key == "spectral/weight" and isinstance(model, (junction.Junction, soc.SpinOrbit))
             ):
                 dtype = np.complex128
             else:
@@ -282,11 +306,14 @@ def _evaluate(model):
             change = float(np.max(np.abs(delta)))
             if not np.all(np.isfinite(value)) or not change <= _precision_limit(key, value):
                 raise ValueError(f"{key}: insufficient precision (change {change:.3g})")
-            # Even exponentially small probabilities enter the Jarzynski average.
-            if key == "work/weight" and (
-                np.any(value < np.finfo(float).tiny) or np.max(np.abs(delta / raw)) > PRECISION_LIMIT
-            ):
-                raise ValueError("Insufficient relative precision in work probabilities")
+            # Even the smallest work probabilities and spin-orbital residues matter.
+            if _relative_weights(key, model):
+                magnitude = value if key == "work/weight" else np.abs(value)
+                if (
+                    np.any(magnitude < np.finfo(float).tiny)
+                    or np.max(np.abs(delta / raw)) > PRECISION_LIMIT
+                ):
+                    raise ValueError(f"{key}: insufficient relative precision")
             if not np.array_equal(value, np.asarray(low[key], dtype=dtype)):
                 raise ValueError(f"{key}: rounding depends on working precision")
             values[key], changes[key] = value, change
@@ -312,6 +339,8 @@ def _identity(problem):
         method = "full ED (star basis, sudden gate quench)"
     elif isinstance(problem.model, ssh.SSH):
         method = "semi-infinite SSH chain (surface resolvent, spectral shift and local spin response)"
+    elif isinstance(problem.model, soc.SpinOrbit):
+        method = "complex ED (charge and spin-interchange parity, matrix Dyson equation)"
     return {
         "format": FORMAT,
         "id": problem.id,
@@ -342,7 +371,7 @@ def generate(problem, destination):
             dataset.attrs["unit"] = _unit(key, problem.model)
             dataset.attrs["precision_change"] = changes[key]
             dataset.attrs["estimated_abs_error"] = _estimate(key, value)
-            if key == "work/weight":
+            if _relative_weights(key, problem.model):
                 dataset.attrs["estimated_rel_error"] = WEIGHT_REL_ERROR
 
 
@@ -370,8 +399,11 @@ def verify(problem, path):
             unit = _unit(key, problem.model)
             if ds.attrs["unit"] != unit or ds.attrs["estimated_abs_error"] != estimate:
                 raise ValueError(f"{path}: {key} has inconsistent units or error estimate")
-            if key == "work/weight" and ds.attrs["estimated_rel_error"] != WEIGHT_REL_ERROR:
-                raise ValueError(f"{path}: inconsistent work probability error estimate")
+            if (
+                _relative_weights(key, problem.model)
+                and ds.attrs["estimated_rel_error"] != WEIGHT_REL_ERROR
+            ):
+                raise ValueError(f"{path}: inconsistent relative error estimate in {key}")
             if not 0 <= ds.attrs["precision_change"] <= _precision_limit(key, value):
                 raise ValueError(f"{path}: {key} failed the precision check")
     return calculated
