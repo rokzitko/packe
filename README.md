@@ -15,8 +15,10 @@ estimates and executable checks. The model definition is independent of the solv
 | [hund-001](problems/hund-001/) | 1 | Two-orbital Kanamori impurity, two shared bath levels | Spin multiplets and orbital Green functions, checked with NRG Ljubljana and TRIQS archives |
 | [holstein-001](problems/holstein-001/) | 1 | Anderson–Holstein atom, one vibrational mode | Thermal sidebands and connected displacement response, checked by ED and NRG Ljubljana |
 | [pseudogap-001](problems/pseudogap-001/) | 1 | Resonant level, square-root pseudogap | Continuum thermodynamics, local spectrum and bound states, checked by bath quadrature and NRG Ljubljana |
+| [quench-001](problems/quench-001/) | 1 | Sudden gate shift of the Anderson impurity in `siam-001` | Occupation dynamics, work probabilities and Loschmidt echo, checked with time-dependent NRG Ljubljana |
 
-All seven entries are candidates for scientific review. The finite-bath entries
+All eight entries are candidates for scientific review. The two equilibrium
+finite-bath entries [siam-001](problems/siam-001/) and [hund-001](problems/hund-001/)
 contain all many-body energies, thermodynamics, occupations, spectral weights
 and Matsubara Green functions. The [Kanamori dimer](problems/hund-001/) includes
 spin exchange, pair hopping and off-diagonal orbital spectra.
@@ -29,6 +31,8 @@ $T\chi_{\rm imp}\to 1/16$. The [superconducting atom](problems/sc-001/)
 has a singlet–doublet crossing at phase difference $\pi/2$, with a spectral
 line at exactly zero energy. The [Anderson–Holstein atom](problems/holstein-001/)
 provides an infinite-oscillator reference for testing phonon cutoffs.
+The [gate quench](problems/quench-001/) follows the closed system in real time
+and resolves the rare events that enter the Jarzynski equality.
 
 ## Reproduce the reference
 
@@ -46,6 +50,7 @@ python -m packe verify sc-001
 python -m packe verify hund-001
 python -m packe verify holstein-001
 python -m packe verify pseudogap-001
+python -m packe verify quench-001
 python -m unittest discover -s tests -v
 ```
 
@@ -62,6 +67,8 @@ For `holstein-001` it bounds the omitted sideband weight and compares the
 analytic solution with diagonalization in the bare oscillator basis.
 For `pseudogap-001` it evaluates the finite-band resolvent and thermodynamic
 spectral shift, then checks them against an independent 704-level bath.
+For `quench-001` it checks the forward and reverse work distributions and
+compares both time traces with direct propagation in the full Fock space.
 
 To generate a separate copy of the exact-diagonalization reference and verify it:
 
@@ -85,7 +92,7 @@ python -m packe verify hund-001 --nrg --triqs --report runs/dimer-comparison.jso
   For the Anderson models put `nrginit++` and `nrg` from the 2026.12 series on `PATH`
   ([source build](https://github.com/rokzitko/nrgljubljana#advanced-compilation-from-source)).
   Each run preserves its inputs, logs and outputs under `runs/<problem>/nrg-*/`.
-  Both finite baths use exact chains, full state retention and direct FDM Matsubara evaluation.
+  `siam-001` and `hund-001` use exact chains, full state retention and direct FDM Matsubara evaluation.
 - `--triqs` downloads three small HDF5 archives per problem from the pinned
   [TRIQS benchmarks](https://github.com/TRIQS/benchmarks/tree/e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f).
   It verifies their SHA-256 digests on every use and caches them under `runs/`.
@@ -137,6 +144,14 @@ twist-averaged impurity contributions are then compared with the continuum.
 
 ```sh
 python -m packe verify pseudogap-001 --nrg --jobs 4 --report runs/pseudogap-check.json
+```
+
+For `quench-001`, the [TDNRG calculation](problems/quench-001/#nrg-ljubljana)
+uses a fresh thermal checkpoint for each direction. It checks all 399 work
+lines and 122 time points per direction without state truncation.
+
+```sh
+python -m packe verify quench-001 --nrg --report runs/quench-check.json
 ```
 
 ## Check another solver
@@ -203,6 +218,16 @@ phases, or all four Nambu components on the Matsubara grid:
 ```sh
 python -m packe compare sc-001 junction.dat --atol 1e-10
 python -m packe compare sc-001 nambu.dat --atol 1e-10
+```
+
+For [quench-001](problems/quench-001/#comparing-another-solver), give both
+directions (0 forward, 1 reverse) as `direction t n_up n_down double ReG ImG echo`
+or `direction W p`. Here $G$ is the thermal Loschmidt amplitude. The work
+comparison applies `--atol` to $W$ and $\ln p$ so it tests the small probabilities.
+
+```sh
+python -m packe compare quench-001 dynamics.dat --atol 1e-12
+python -m packe compare quench-001 work.dat --atol 1e-10
 ```
 
 ## Reference policy

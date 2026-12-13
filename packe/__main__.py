@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import continuum, holstein, hund, junction, nrg, pseudogap, siam, triqs
+from . import continuum, holstein, hund, junction, nrg, pseudogap, quench, siam, triqs
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
@@ -28,6 +28,9 @@ def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
     rows = np.loadtxt(path, ndmin=2)
+    if "dynamics/time" in data:
+        compare_quench(rows, data, atol)
+        return
     if "thermo/T" in data and rows.shape[1] == 3:
         T, S, Tchi = rows.T
         continuum.check_temperatures(T, data["thermo/T"])
@@ -65,6 +68,29 @@ def compare_table(path, data, atol):
         values = blocks[:, i]
         error = max_error(spin, values, data[f"green/{spin}"][start:], atol)
         print(f"{spin}: max |delta G| = {error:.6g} over {len(omega)} frequencies")
+
+
+def compare_quench(rows, data, atol):
+    if rows.shape[1] == 3:
+        direction, energy, mass = rows.T
+        shape = data["work/omega"].shape
+        max_error("direction", direction, np.repeat([0, 1], shape[1]), 0)
+        if np.any(mass <= 0) or not np.all(np.diff(energy.reshape(shape), axis=1) > 0):
+            raise ValueError("Expected increasing work values with positive probability masses")
+        ew = max_error("W", energy.reshape(shape), data["work/omega"], atol)
+        ep = max_error("log p", np.log(mass.reshape(shape)), np.log(data["work/weight"]), atol)
+        print(f"Work: max |delta W| = {ew:.6g}, max |delta log p| = {ep:.6g} over {len(mass)} lines")
+        return
+    if rows.shape[1] != 8:
+        raise ValueError("Expected 8 columns for quench dynamics or 3 for work probabilities")
+    direction, time, up, down, double, real, imag, echo = rows.T
+    grid = data["dynamics/time"]
+    max_error("direction", direction, np.repeat([0, 1], len(grid)), 0)
+    max_error("time", time, np.tile(grid, 2), GRID_ATOL)
+    names = (*quench.LOCAL, "amplitude", "echo")
+    for key, actual in zip(names, (up, down, double, real + 1j * imag, echo)):
+        error = max_error(key, actual.reshape(2, len(grid)), data[f"dynamics/{key}"], atol)
+        print(f"{key}: max absolute error = {error:.6g} over both directions")
 
 
 def compare_junction(rows, data, atol):
@@ -168,7 +194,16 @@ def check_pseudogap(problem, args, data, report):
 def check_discrete(problem, args, data, report):
     print(f"{problem.id} r{problem.revision}: reproduced all {len(data)} datasets")
     run = nrg.run
-    if isinstance(problem.model, junction.Junction):
+    if isinstance(problem.model, quench.Gate):
+        run = nrg.run_quench
+        evolved = quench.propagate(problem.model, data["dynamics/time"])
+        errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in evolved.items()}
+        report["propagation_max_abs_error"] = errors
+        print(
+            f"Full-space evolution: max |delta n_d| = {errors['dynamics/n_d']:.6g}, "
+            f"max |delta amplitude| = {errors['dynamics/amplitude']:.6g}"
+        )
+    elif isinstance(problem.model, junction.Junction):
         run = nrg.run_junction
         ed = junction.diagonalize(problem.model)
         errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in ed.items()}
@@ -194,6 +229,15 @@ def check_discrete(problem, args, data, report):
         print(f"NRG Ljubljana inputs, logs and outputs: {directory}", flush=True)
         result = run(problem.model, data, directory)
         report["nrg"] = result
+        if isinstance(problem.model, quench.Gate):
+            for name, checks in result["directions"].items():
+                errors = checks["max_abs_error"]
+                print(
+                    f"NRG Ljubljana ({name}): {checks['lines']} work lines, "
+                    f"max |delta n_d| = {errors['dynamics/n_d']:.6g}, "
+                    f"max |delta amplitude| = {errors['dynamics/amplitude']:.6g}"
+                )
+            return
         final = result["convergence"][-1] if "convergence" in result else result
         errors = final["max_abs_error"]
         if "green/nambu" in errors:
@@ -253,6 +297,8 @@ def main():
         "omega A_per_spin (pseudogap-001), "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), T S_imp Tchi_imp (continuum), "
+        "direction t n_up n_down double ReG ImG echo / direction W p (quench-001; 0 forward, 1 reverse; "
+        "work tolerance applies to W and log p), "
         "or phi gap RePair ImPair current / phi omega ReG11 ImG11 ... ReG22 ImG22 (sc-001)",
     )
     compare.add_argument("--atol", type=float, default=SOLVER_ATOL, help="absolute tolerance for values")

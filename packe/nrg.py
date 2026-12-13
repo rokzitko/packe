@@ -10,7 +10,7 @@ from hashlib import sha256
 
 import numpy as np
 
-from . import holstein
+from . import holstein, quench
 from .hund import Dimer
 from .reference import GRID_ATOL, SOLVER_ATOL, max_error
 
@@ -43,7 +43,7 @@ def _star_observables(model):
     return ("A_d",), {"n_d": "n_d", "n_up": "n_d_up", "n_down": "n_d_down", "double": "n_d_ud"}
 
 
-def _inputs(model):
+def _inputs(model, *, gate=None):
     theta, onsite, hopping = chain(model)
     operators, local = _star_observables(model)
     files = {}
@@ -69,9 +69,10 @@ mtSingletOp["pairhop", pair + conj[pair]];
 """
     else:
         # MAGFIELDEPS uses +B S_z. Gamma=-1 selects sqrt(theta/pi) directly.
-        extra = f"eps={model.epsilon_d}\nU={model.U}\nB={-2 * float(model.h):.17g}\nGamma=-1"
+        eps = model.epsilon_d if gate is None else model.epsilon_d[gate]
+        extra = f"eps={eps}\nU={model.U}\nB={-2 * float(model.h):.17g}\nGamma=-1"
         definition = "model=SIAM\nvariant=MAGFIELDEPS"
-    spectra = [f"{a}-{b}-{s}" for s in ("u", "d") for a in operators for b in operators]
+    ops = (*operators, *local.values()) if gate is None else local.values()
     param = f"""[extra]
 {extra}
 
@@ -86,9 +87,11 @@ Ninit=0
 Nmax=1
 data_has_rescaled_energies=false
 absolute=true
-ops=I {" ".join(operators)} {" ".join(local.values())}
-specd={" ".join(spectra)}
+ops=I {" ".join(ops)}
 """
+    if gate is None:
+        spectra = [f"{a}-{b}-{s}" for s in ("u", "d") for a in operators for b in operators]
+        param += f"specd={' '.join(spectra)}\n"
     states = 4 ** (len(operators) + 2)
     return {
         "param": param + _fdm_parameters(model, "dsyevd", states),
@@ -100,6 +103,8 @@ specd={" ".join(spectra)}
 
 
 def _fdm_parameters(model, diag, states=64):
+    mats = not isinstance(model, quench.Gate)
+    mesh = f"mats={model.n_iw}\n" if mats else ""
     return f"""keep={states}
 keepenergy=-1
 keepmin=0
@@ -112,13 +117,12 @@ strategy=all
 lastall=true
 calc0=false
 T={1 / float(model.beta):.17g}
-fdmmats=true
+fdmmats={"true" if mats else "false"}
 fdmexpv=true
 fdmexpvn=0
 fdm_cutoff=0
 checkrho=true
-mats={model.n_iw}
-broaden=false
+{mesh}broaden=false
 savebins=false
 done=true
 dumpsubspaces=true
@@ -194,14 +198,14 @@ def _matsubara(path, frequencies):
     return real + 1j * imag
 
 
-def compare(model, reference, directory):
+def _star_equilibrium(model, reference, directory):
     if not (directory / "DONE").is_file():
         raise ValueError("NRG did not finish")
     # Both bath onsite terms in NRG are zeta_j (n_j - 1). The star uses E_j n_j.
     shift = sum(map(float, model.E))
     values = {"levels/energy": _levels(directory, reference) + shift}
     thermo = _row(directory / "tdfdm", ["T", "E_fdm", "C_fdm", "F_fdm", "S_fdm"])
-    operators, fields = _star_observables(model)
+    _, fields = _star_observables(model)
     local = _row(directory / "customfdm", ["T", "I", *fields.values()])
     for row in (thermo, local):
         max_error("T", row["T"], 1 / float(model.beta), GRID_ATOL)
@@ -210,7 +214,13 @@ def compare(model, reference, directory):
         values[f"thermo/{name}"] = thermo[f"{name}_fdm"] + (shift if name in ("E", "F") else 0)
     for key, name in fields.items():
         values[f"local/{key}"] = local[name]
+    return values
+
+
+def compare(model, reference, directory):
+    values = _star_equilibrium(model, reference, directory)
     errors = {k: max_error(k, v, reference[k], SOLVER_ATOL) for k, v in values.items()}
+    operators, _ = _star_observables(model)
     for spin, suffix in (("up", "u"), ("down", "d")):
         green = np.empty((model.n_iw, len(operators), len(operators)), complex)
         for i, a in enumerate(operators):
@@ -222,13 +232,13 @@ def compare(model, reference, directory):
         errors[key] = max_error(key, actual, reference[key][model.n_iw :], SOLVER_ATOL)
     return {
         "states": len(values["levels/energy"]),
-        "energy_offset_added": shift,
+        "energy_offset_added": sum(map(float, model.E)),
         "frequencies_per_spin": model.n_iw,
         "max_abs_error": errors,
     }
 
 
-def execute(inputs, directory, initializer=("nrginit++",), *, timeout=600):
+def execute(inputs, directory, initializer=("nrginit++",), *, timeout=600, checkpoint=False):
     """Run in a new directory; preserve the generated inputs, raw output and logs."""
     if any(directory.iterdir()):
         raise ValueError("NRG Ljubljana requires an empty run directory")
@@ -243,7 +253,8 @@ def execute(inputs, directory, initializer=("nrginit++",), *, timeout=600):
         VECLIB_MAXIMUM_THREADS="1",
     )
     versions = {}
-    for command in (initializer, ["nrg", "-w", "."]):
+    solver = ["nrg", "--checkpoint-dir", "ckpt"] if checkpoint else ["nrg", "-w", "."]
+    for command in (initializer, solver):
         tool = command[0]
         versions[tool] = subprocess.check_output(
             [tool, "--version"], text=True, cwd=directory, env=env, timeout=30
@@ -275,13 +286,13 @@ def run(model, reference, directory):
     return {**provenance, **compare(model, reference, directory)}
 
 
-def _series(directory, cases):
-    """Run finite atoms whose inputs differ only in the param file."""
+def _series(directory, cases, *, checkpoints=()):
+    """Run finite systems whose inputs differ only in the param file."""
     hashes = {}
     for i, (label, inputs) in enumerate(cases):
         work = directory / str(label)
-        work.mkdir()
-        info = execute(inputs, work)
+        work.mkdir(parents=True)
+        info = execute(inputs, work, checkpoint=label in checkpoints)
         for tool in info["versions"]:
             if "WARNING:" in (work / f"{tool}.log").read_text():
                 raise ValueError(f"{work}: check warnings in {tool}.log")
@@ -293,6 +304,106 @@ def _series(directory, cases):
         elif info != provenance or files != common:
             raise ValueError(f"{work}: inconsistent solver or shared inputs")
     return {**provenance, "input_sha256": {**common, **hashes}, "runs": len(hashes)}
+
+
+def _quench_inputs(model, gate, initial):
+    files = _inputs(model, gate=gate)
+    if initial:
+        files["param"] += "tdnrg=initial\nresume=true\n"
+    else:
+        start, stop = model.time_exponents
+        files["param"] += f"""tdnrg=final
+tdnrg_initial=../initial/ckpt
+tdnrg_tmin=1e{start}
+tdnrg_tmax=1e{stop}
+tdnrg_ppd={model.points_per_decade}
+tdnrg_bins=1000000
+tdnrg_alpha=0
+tdnrg_work=true
+"""
+    return files
+
+
+def _quench_values(directory, reference, i):
+    times = reference["dynamics/time"]
+    t, real, imag, echo = np.loadtxt(directory / "tdnrg_echo.dat", ndmin=2).T
+    max_error("echo time", t, times, GRID_ATOL)
+    values = {"dynamics/amplitude": real + 1j * imag, "dynamics/echo": echo}
+    # Singlet tables print the same time grid to just eleven significant digits.
+    labels = [float(f"{x:.10e}") for x in t]
+    for key, op in (("n_d", "n_d"), ("n_up", "n_d_up"), ("n_down", "n_d_down"), ("double", "n_d_ud")):
+        path = directory / f"tdnrg_{op}.dat"
+        grid, total, kd, dd = np.loadtxt(path, ndmin=2).T
+        max_error("singlet time", grid, labels, 0)
+        # With one untruncated iteration only discarded-discarded terms contribute.
+        max_error("KD trace", kd, np.zeros_like(times), SOLVER_ATOL)
+        max_error("DD trace", dd, total, SOLVER_ATOL)
+        values[f"dynamics/{key}"] = total
+        if key in quench.LOCAL:
+            zero, static, _, _ = np.loadtxt(path.with_suffix(".bin"), ndmin=2)[0]
+            max_error("static frequency", zero, 0, 0)
+            max_error(f"static {key}", static, reference[f"cosine/{key}"][i, 0], SOLVER_ATOL)
+    identity = np.loadtxt(directory / "tdnrg_I.dat", ndmin=2)[:, 1]
+    max_error("trace", identity, np.ones_like(times), SOLVER_ATOL)
+    w, p = np.loadtxt(directory / "tdnrg_work.bin", ndmin=2).T
+    if np.any(p <= 0):
+        raise ValueError("Nonpositive work probability")
+    values["work/omega"], values["work/weight"] = w, p
+    values["work/mean"] = w @ p
+    values["work/variance"] = (w - values["work/mean"]) ** 2 @ p
+    return values
+
+
+def run_quench(model, reference, directory):
+    """Run both orientations with fresh thermal checkpoints and resolve every work line."""
+    cases = []
+    checkpoints = []
+    for i, name in enumerate(quench.DIRECTIONS):
+        checkpoints.append(f"{name}/initial")
+        cases.append((checkpoints[-1], _quench_inputs(model, i, True)))
+        cases.append((f"{name}/final", _quench_inputs(model, 1 - i, False)))
+    provenance = _series(directory, cases, checkpoints=checkpoints)
+    beta = float(model.beta)
+    log_atol = 1e-10  # Separate relative test on the very small transition probabilities.
+    results = {}
+    work = []
+    for i, name in enumerate(quench.DIRECTIONS):
+        errors = defaultdict(float)
+        for role, gate in (("initial", i), ("final", 1 - i)):
+            equilibrium = _star_equilibrium(model, reference, directory / name / role)
+            for key, actual in equilibrium.items():
+                if key.startswith("local/"):
+                    target = reference[key.replace("local/", "dynamics/")][gate, 0]
+                else:
+                    target = reference[key][gate]
+                errors[key] = max(errors[key], max_error(key, actual, target, SOLVER_ATOL))
+        values = _quench_values(directory / name / "final", reference, i)
+        for key, actual in values.items():
+            errors[key] = max_error(key, actual, reference[key][i], SOLVER_ATOL)
+        w, p = values["work/omega"], values["work/weight"]
+        work.append((w, p))
+        log_error = max_error("log p", np.log(p), np.log(reference["work/weight"][i]), log_atol)
+        delta = reference["work/delta_F"][i]
+        jarzynski = p @ np.exp(-beta * (w - delta))
+        results[name] = {
+            "lines": len(w),
+            "normalization_error": max_error("total probability", p.sum(), 1, SOLVER_ATOL),
+            "jarzynski_error": max_error("normalized Jarzynski average", jarzynski, 1, SOLVER_ATOL),
+            "max_log_weight_error": log_error,
+            "max_abs_error": dict(errors),
+        }
+    (w, pf), (wr, pr) = work
+    max_error("reversed work", w, -wr[::-1], SOLVER_ATOL)
+    balance = beta * (w - reference["work/delta_F"][0])
+    return {
+        **provenance,
+        "states_per_run": 64,
+        "times_per_direction": len(reference["dynamics/time"]),
+        "energy_offset_added": sum(map(float, model.E)),
+        "log_weight_atol": log_atol,
+        "max_crooks_error": max_error("Crooks", np.log(pf / pr[::-1]), balance, SOLVER_ATOL),
+        "directions": results,
+    }
 
 
 def _junction_inputs(model, j):

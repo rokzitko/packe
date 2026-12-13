@@ -13,11 +13,12 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import holstein, hund, junction, pseudogap, siam
+from . import holstein, hund, junction, pseudogap, quench, siam
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
 PRECISION_LIMIT = 1e-30
+WEIGHT_REL_ERROR = ulp(1.0) / 2 + PRECISION_LIMIT
 FORMAT = "packe/1"
 SOLVER_ATOL = 1e-12
 GRID_ATOL = 1e-13
@@ -122,7 +123,9 @@ class Problem:
     revision: int
     title: str
     specification: str
-    model: siam.Star | hund.Dimer | junction.Junction | holstein.Atom | Pseudogap | Continuum
+    model: (
+        siam.Star | hund.Dimer | junction.Junction | holstein.Atom | quench.Gate | Pseudogap | Continuum
+    )
 
     @property
     def id(self):
@@ -151,6 +154,7 @@ def load_problem(directory):
         "siam-junction-atomic/v1": junction.Junction,
         "kanamori-dimer-star/v1": hund.Dimer,
         "anderson-holstein-atomic/v1": holstein.Atom,
+        "siam-star-gate-quench/v1": quench.Gate,
     }
     if spec["model"] in discrete and spec["energy_unit"] == "E_star":
         model = discrete[spec["model"]].from_parameters(spec["parameters"])
@@ -178,6 +182,9 @@ def _unit(key, model):
         "thermo/F",
         "thermo/T",
         "green/Delta",
+        "work/delta_F",
+        "work/mean",
+        "work/dissipated",
     )
     if key in energies or key.endswith("/omega"):
         return unit
@@ -187,10 +194,16 @@ def _unit(key, model):
         return "rad"
     if key == "local/current":
         return "e*E_star/hbar"
+    if key == "dynamics/time":
+        return "hbar/E_star"
+    if key == "work/variance":
+        return "E_star^2"
     return "1"
 
 
 def _solver(model):
+    if isinstance(model, quench.Gate):
+        return quench
     if isinstance(model, Pseudogap):
         return pseudogap
     if isinstance(model, holstein.Atom):
@@ -227,6 +240,7 @@ def _evaluate(model):
         "green/nambu",
         "green/Delta",
         "spectral/G_ret",
+        "dynamics/amplitude",
         "phase/eta",
         "local/pair",
     )
@@ -245,6 +259,11 @@ def _evaluate(model):
             change = float(np.max(np.abs(delta)))
             if not np.all(np.isfinite(value)) or not change <= _precision_limit(key, value):
                 raise ValueError(f"{key}: insufficient precision (change {change:.3g})")
+            # Even exponentially small probabilities enter the Jarzynski average.
+            if key == "work/weight" and (
+                np.any(value < np.finfo(float).tiny) or np.max(np.abs(delta / raw)) > PRECISION_LIMIT
+            ):
+                raise ValueError("Insufficient relative precision in work probabilities")
             if not np.array_equal(value, np.asarray(low[key], dtype=dtype)):
                 raise ValueError(f"{key}: rounding depends on working precision")
             values[key], changes[key] = value, change
@@ -266,6 +285,8 @@ def _identity(problem):
         method = "analytic (displaced oscillator)"
     elif isinstance(problem.model, Pseudogap):
         method = "continuum resolvent and spectral shift (square-root pseudogap)"
+    elif isinstance(problem.model, quench.Gate):
+        method = "full ED (star basis, sudden gate quench)"
     return {
         "format": FORMAT,
         "id": problem.id,
@@ -284,6 +305,8 @@ def generate(problem, destination):
         archive.attrs.update(_identity(problem))
         source = Path(_solver(problem.model).__file__)
         archive.attrs["solver_sha256"] = sha256(source.read_bytes()).hexdigest()
+        if isinstance(problem.model, quench.Gate):
+            archive.attrs["star_solver_sha256"] = sha256(Path(siam.__file__).read_bytes()).hexdigest()
         archive.attrs["python"] = platform.python_version()
         archive.attrs["numpy"] = np.__version__
         archive.attrs["h5py"] = h5py.__version__
@@ -294,6 +317,8 @@ def generate(problem, destination):
             dataset.attrs["unit"] = _unit(key, problem.model)
             dataset.attrs["precision_change"] = changes[key]
             dataset.attrs["estimated_abs_error"] = _estimate(key, value)
+            if key == "work/weight":
+                dataset.attrs["estimated_rel_error"] = WEIGHT_REL_ERROR
 
 
 def verify(problem, path):
@@ -305,6 +330,8 @@ def verify(problem, path):
         for field in ("solver_sha256", "python", "numpy", "h5py", "mpmath", "mpmath_backend"):
             if not archive.attrs[field]:
                 raise ValueError(f"{path}: missing provenance: {field}")
+        if isinstance(problem.model, quench.Gate) and not archive.attrs["star_solver_sha256"]:
+            raise ValueError(f"{path}: missing star solver provenance")
         calculated, _ = _evaluate(problem.model)
         keys = set()
         archive.visititems(lambda k, obj: keys.add(k) if isinstance(obj, h5py.Dataset) else None)
@@ -318,6 +345,8 @@ def verify(problem, path):
             unit = _unit(key, problem.model)
             if ds.attrs["unit"] != unit or ds.attrs["estimated_abs_error"] != estimate:
                 raise ValueError(f"{path}: {key} has inconsistent units or error estimate")
+            if key == "work/weight" and ds.attrs["estimated_rel_error"] != WEIGHT_REL_ERROR:
+                raise ValueError(f"{path}: inconsistent work probability error estimate")
             if not 0 <= ds.attrs["precision_change"] <= _precision_limit(key, value):
                 raise ValueError(f"{path}: {key} failed the precision check")
     return calculated

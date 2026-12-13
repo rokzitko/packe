@@ -1,0 +1,27 @@
+id: quench-001
+revision: 1
+title: Sudden gate quench of an Anderson impurity with two discrete bath levels
+model: siam-star-gate-quench/v1
+energy_unit: E_star
+
+# The forward quench starts in the grand-canonical equilibrium state of siam-001.
+# The reverse quench starts in a fresh thermal state at the second gate setting.
+parameters:
+  epsilon_d: [-2, 2]
+  U: 5
+  h: 0.2  # local term -h (n_up - n_down), unchanged in both directions
+  E: [0, 4]
+  V: [2, 5]
+  beta: 5
+  # Include t=0 and the endpoints of the logarithmic grid in t E_star / hbar.
+  time_exponents: [-2, 1]
+  points_per_decade: 40
+
+source:
+  initial_problem: siam-001
+  initial_revision: 1
+  initial_model: https://github.com/TRIQS/benchmarks/blob/e51cbe48ac0e7106c5b9e0b1b80e17af58e4548f/SIAM_Discrete_Bath/model.py
+  work_doi: 10.1103/PhysRevE.75.050102
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  file: docs/docs/tdnrg.md
