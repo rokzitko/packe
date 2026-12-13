@@ -29,12 +29,12 @@ The fermionic Green function $`\langle\!\langle a;b^\dagger\rangle\!\rangle_z`$
 is the transform with $e^{izt}$ of
 $`-i\Theta(t)\langle\{a(t),b^\dagger(0)\}\rangle`$.
 Set $`G=\langle\!\langle d_\sigma;d_\sigma^\dagger\rangle\!\rangle`$.
-The single-particle density $A(\omega)=-\operatorname{Im}G^R(\omega)/\pi$
+The single-particle density $A(\omega)=-\mathop{\mathrm{Im}}G^R(\omega)/\pi$
 is per spin. With $S_z=(n_\uparrow-n_\downarrow)/2$, define
 
 ```math
 C^R(t)=-i\Theta(t)\langle[S_z(t),S_z(0)]\rangle,\qquad
-B(\omega)=-\operatorname{Im} C^R(\omega)/\pi,\qquad
+B(\omega)=-\mathop{\mathrm{Im}} C^R(\omega)/\pi,\qquad
 \chi_{\mathrm{loc}}=\int_0^{1/T}\langle S_z(\tau)S_z(0)\rangle\,d\tau.
 ```
 
@@ -119,7 +119,7 @@ $\Delta=(\Gamma/\pi)\log[(z+D)/(z-D)]$.
 For each twist evaluate all three Cauchy sums $\sum_j w_j/(z-e_j)$
 directly from signed bin weights, form $\Sigma$, then average over twists.
 This procedure uses no log-Gaussian broadening. In particular,
-$-\operatorname{Im}G(z)/\pi$ differs from the real-axis $A(\omega)$.
+$-\mathop{\mathrm{Im}}G(z)/\pi$ differs from the real-axis $A(\omega)$.
 
 | $\omega/D$ | $DG(z)$ | $u(DG)$ | $\Sigma(z)/D$ | $u(\Sigma/D)$ |
 |---:|---:|---:|---:|---:|
@@ -129,7 +129,7 @@ $-\operatorname{Im}G(z)/\pi$ differs from the real-axis $A(\omega)$.
 | 0.05 | $6.71-14.47i$ | 0.96 | $0.07269-0.03017i$ | 0.00276 |
 
 The imaginary parts are negative throughout. At the lowest frequency
-$-\operatorname{Im}\Sigma/D=2.16\times10^{-5}$, smaller than the complex
+$-\mathop{\mathrm{Im}}\Sigma/D=2.16\times10^{-5}$, smaller than the complex
 absolute uncertainty $2.53\times10^{-5}$. This value includes the imposed
 resolution and cannot be interpreted as a real-axis decay rate.
 
@@ -211,7 +211,7 @@ no confidence level; a common bias can survive the tests.
 | `diagnostics/G_dyson`, `diagnostics/Sigma_dyson` | Continuum Dyson reconstructions |
 | `native/energy` | Common magnitude grid $10^{j/500}D$, $-6500\le j\le1500$ |
 | `native/<series>/{dd,Bd,BB,spin}` | Integrated weights for $G,F,I,C$ by twist, sign ($+,-$) and magnitude; omitted bins are zero |
-| `native/<series>/{xi,moment,mats_dd,mats_spin}` | Chain hoppings including the unused last coefficient, local moment, first two $\operatorname{Im}G$ and $-C$ Matsubara values |
+| `native/<series>/{xi,moment,mats_dd,mats_spin}` | Chain hoppings including the unused last coefficient, local moment, first two $\mathop{\mathrm{Im}}G$ and $-C$ Matsubara values |
 
 The input SHA-256 covers the space-separated initializer command followed
 by the exact `param` texts in series order and increasing twist. A separate

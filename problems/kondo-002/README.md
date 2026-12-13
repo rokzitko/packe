@@ -39,13 +39,13 @@ $$
 
 Use the retarded anticommutator Green function
 $`G_O^R(t)=-i\Theta(t)\langle\{O(t),O^\dagger(0)\}\rangle`$ with transform
-$e^{i\omega t}$ and $A_O=-\operatorname{Im}G_O^R/\pi$.
+$e^{i\omega t}$ and $A_O=-\mathop{\mathrm{Im}}G_O^R/\pi$.
 The static spin term vanishes at zero field, so the equation of motion gives
 $\mathcal T^R=G_F^R$. The two dimensionless observables are
 
 ```math
 X(\omega,T)=A_f(\omega,T)/\rho,\qquad
-Y(\omega,T)=\pi^2\rho A_F(\omega,T)=-\pi\rho\,\operatorname{Im}\mathcal T^R(\omega,T).
+Y(\omega,T)=\pi^2\rho A_F(\omega,T)=-\pi\rho\,\mathop{\mathrm{Im}}\mathcal T^R(\omega,T).
 ```
 
 In particular, $A_F$ has units of energy. The native `T_imp` operator

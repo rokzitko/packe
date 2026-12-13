@@ -56,7 +56,7 @@ The particle current is positive from impurity site 0 to site 1. Inserting a
 phase by $L\to e^{i\phi}L$ gives
 
 $$
-J_{0\to1}=-\frac{2}{\hbar}\operatorname{Im}\langle L\rangle
+J_{0\to1}=-\frac{2}{\hbar}\mathop{\mathrm{Im}}\langle L\rangle
 =\left.\frac{1}{\hbar}\frac{\partial F}{\partial\phi}\right|_{\phi=0}.
 $$
 

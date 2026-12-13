@@ -21,20 +21,20 @@ H=\sum_{k\sigma}\epsilon_k c^\dagger_{k\sigma}c_{k\sigma}
 ```
 
 Here $\sigma=\uparrow,\downarrow$ and $\Gamma/D=0.01$ **per spin**.
-For $\operatorname{Im}z\gt 0$ the hybridization and Green function are
+For $\mathop{\mathrm{Im}}z\gt 0$ the hybridization and Green function are
 
 $$
 \Delta(z)=\frac{\Gamma}{\pi}\log\frac{z+D}{z-D},\qquad
 G(z)=\frac{1}{z-\Delta(z)}.
 $$
 
-Use the principal logarithm: $\operatorname{Im}\Delta^R=-\Gamma$ inside
-the band. The continuum part of $A=-\operatorname{Im}G^R/\pi$ is
+Use the principal logarithm: $\mathop{\mathrm{Im}}\Delta^R=-\Gamma$ inside
+the band. The continuum part of $A=-\mathop{\mathrm{Im}}G^R/\pi$ is
 
 $$
 A_c(x)=\frac{\Gamma/\pi}
- {[x-(2\Gamma/\pi)\operatorname{atanh}(x/D)]^2+\Gamma^2},
-\qquad |x|<D.
+ {[x-(2\Gamma/\pi)\mathop{\mathrm{atanh}}(x/D)]^2+\Gamma^2},
+\qquad |x|\lt D.
 $$
 
 At the Fermi level $\pi\Gamma A_c(0)=1$. The hard edges also give poles
@@ -57,7 +57,7 @@ second moments, $1$ and $2D\Gamma/\pi$.
 Set $S_z=(n_{d\uparrow}-n_{d\downarrow})/2$. Our retarded correlator is
 $C^R(t)=-i\Theta(t)\langle[S_z(t),S_z(0)]\rangle$, transformed with
 $e^{i\omega t}$. We give the positive-frequency **commutator density**
-$B=-\operatorname{Im}C^R/\pi$, with no Bose factor. With
+$B=-\mathop{\mathrm{Im}}C^R/\pi$, with no Bose factor. With
 $f(x)=1/(e^{x/T}+1)$, Wick contraction gives
 
 ```math

@@ -25,7 +25,7 @@ Use `QS` and the [matched-shell protocol](../CHAINS.md). For
 $F^\dagger=[J\mathbf S\cdot\mathbf s,f^\dagger_\uparrow]$,
 `spectral/X` and `spectral/Y` are $A_f/\rho$ and $\pi^2\rho A_F$
 at $T/D=10^{-7}$ on `spectral/omega`. Each $A$ is a retarded
-anticommutator density $-\operatorname{Im}G^R/\pi$. The native `O_f`
+anticommutator density $-\mathop{\mathrm{Im}}G^R/\pi$. The native `O_f`
 is $F/J$, so both its spectrum and its `specgt` integral require a factor
 $J^2$. We check both seed integrals by direct diagonalization, with the
 vertex obtained from the full commutator.

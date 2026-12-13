@@ -51,7 +51,7 @@ $z$. The dimensionless hybridization and local Green function per spin are
 \delta(z)&=\frac{\Delta(Dz)}{D}
 =\frac{g}{\pi}\int_{-1}^1\frac{\sqrt{|t|}}{z-t}\,dt
 \\ &=\frac{2g\sqrt z}{\pi}
-\left[\operatorname{atanh}(1/\sqrt z)-\arctan(1/\sqrt z)\right],
+\left[\mathop{\mathrm{atanh}}(1/\sqrt z)-\arctan(1/\sqrt z)\right],
 \\ F(z)&=z-\delta(z),\qquad D G_\sigma(Dz)=1/F(z).
 \end{aligned}
 ```
@@ -62,7 +62,7 @@ positive band, $0\lt x\lt 1$, put $y=\sqrt{x}$. Then
 $$
 F(x+i0)=gy[R(y)+i],\qquad
 R(y)=1+\frac{y}{g}-\frac{2}{\pi}
-\left[\operatorname{atanh}y+\arctan y\right].
+\left[\mathop{\mathrm{atanh}}y+\arctan y\right].
 $$
 
 The in-band spectral density is
@@ -103,7 +103,7 @@ logarithmic derivative is the difference of the resolvent traces. Hence
 \Delta\rho(x)&=-\frac{1}{\pi}\mathrm{Im}\,\partial_x\ln F(x+i0),
 \\ N(x)&=\int_{-x}^{x}\Delta\rho(t)\,dt
 =1-\frac{2}{\pi}\arg F(x+i0)
-=\frac{2}{\pi}\arctan R(\sqrt{x}),\quad 0<x<1 .
+=\frac{2}{\pi}\arctan R(\sqrt{x}),\quad 0\lt x\lt 1 .
 \end{aligned}
 ```
 
