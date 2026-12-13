@@ -14,6 +14,7 @@ from . import (
     chains,
     continuum,
     cthyb,
+    evaluation,
     flat,
     holstein,
     hund,
@@ -537,6 +538,12 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     entries = {p.parent.name: p.parent for p in sorted(PROBLEMS.glob("*/problem.yaml"))}
     commands.add_parser("list", help="list available problems")
+    assess = commands.add_parser("evaluate", help="inspect numerical evidence and limits of use")
+    assess.add_argument("problem", choices=entries)
+    assess.add_argument("--observable", help="restrict to one HDF5 path, e.g. spectral/A")
+    assess.add_argument("--json", action="store_true", help="include pointwise sensitivity data")
+    audit = commands.add_parser("audit", help="check the whole catalogue and saved evidence")
+    audit.add_argument("--recompute", action="store_true", help="also repeat every offline reduction")
     build = commands.add_parser("generate", help="write a new HDF5 reference")
     build.add_argument("--output", type=Path, required=True, help="new file, never overwritten")
     build.add_argument(
@@ -592,7 +599,22 @@ def main():
                 problem = load_problem(directory)
                 print(f"{problem.id} r{problem.revision}  {problem.title}")
             return
+        if args.command == "audit":
+            for directory in entries.values():
+                problem = load_problem(directory)
+                result = evaluation.evaluate(problem)
+                if args.recompute:
+                    method = native_method(problem.model)
+                    path = directory / "reference.h5"
+                    data = method.verify(problem, path)[0] if method else verify(problem, path)
+                    if (directory / "cthyb.json").exists():
+                        cthyb.compare(problem, data, directory / "cthyb.json")
+                print(f"{problem.id} r{problem.revision}: {len(result['observables'])} observables")
+            return
         problem = load_problem(entries[args.problem])
+        if args.command == "evaluate":
+            evaluation.display(evaluation.evaluate(problem), args.observable, args.json)
+            return
         if args.command == "generate":
             if args.output.exists():
                 raise FileExistsError(f"{args.output} already exists")

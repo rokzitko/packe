@@ -3,6 +3,8 @@
 **Reference data for quantum impurity problems.** Each entry specifies a Hamiltonian,
 an ensemble and a set of observables, and supplies numerical values, uncertainty
 estimates and executable checks. The model definition is independent of the solver.
+Use the [observable assessments](problems/EVALUATION.md) to choose a
+comparison and identify unresolved parameter ranges.
 
 ## Catalogue
 
@@ -76,6 +78,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m packe list
+python -m packe audit
+python -m packe evaluate siam-003 --observable spectral/A_dyson
 python -m packe verify siam-001
 python -m packe verify siam-002
 python -m packe verify kondo-001
