@@ -1,0 +1,16 @@
+id: pseudogap-002
+revision: 1
+title: Interacting pseudogap Anderson impurity across the symmetric critical point
+model: siam-pseudogap-critical/v1
+energy_unit: D
+parameters:
+  D: 1
+  epsilon_d: -0.05
+  U: 0.1
+  h: 0
+  r: 1/4
+  Gamma_0: [0.02, 0.027, 0.0285, 0.0288, 0.029, 0.0295, 0.032, 0.04]
+  temperature_indices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693

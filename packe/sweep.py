@@ -27,11 +27,13 @@ def _run(problem, tasks, jobs):
     root.mkdir(exist_ok=True, parents=True)
     work = Path(tempfile.mkdtemp(prefix="nrg-", dir=root))
     print(f"NRG Ljubljana inputs, logs and outputs: {work}", flush=True)
+    # Manual Wilson chains use mpmath's process-wide working precision.
+    inputs = {name: problem.model.inputs(*args) for name, args in tasks.items()}
 
     def run(name):
         directory = work / name
         directory.mkdir(parents=True)
-        info = nrg.execute(problem.model.inputs(*tasks[name]), directory, timeout=3600)
+        info = nrg.execute(inputs[name], directory, timeout=3600)
         (directory / "provenance.json").write_text(json.dumps(info, indent=2) + "\n")
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:

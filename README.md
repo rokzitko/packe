@@ -31,6 +31,7 @@ estimates and executable checks. The model definition is independent of the solv
 | [atom-003](problems/atom-003/) | 1 | Hubbard atom in a field | Spin-resolved poles and magnetization |
 | [siam-007](problems/siam-007/) | 1 | Explicit two-site Wilson bath | Full star ED and direct chain NRG with no truncation |
 | [holstein-002](problems/holstein-002/) | 1 | Hybridized Anderson–Holstein impurity | Screening, phonon occupation and charge–displacement correlation |
+| [pseudogap-002](problems/pseudogap-002/) | 1 | Interacting pseudogap, $r=1/4$ | Local moment, symmetric strong coupling and finite-temperature flow reversal |
 
 Entries are candidates for scientific review. The equilibrium
 finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)

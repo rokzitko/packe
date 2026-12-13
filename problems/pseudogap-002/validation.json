@@ -1,0 +1,54 @@
+{
+  "id": "pseudogap-002",
+  "revision": 1,
+  "problem_sha256": "ea04c9d96bedaba25db88b0f52fa4a7af6c1e579912c588de9ff5d22d8e93565",
+  "reference_sha256": "03eb79a6dfc2a2209c554f16f147b733df223f115f54d530249bb5675e7f9e25",
+  "nrg": {
+    "platform": "Darwin arm64",
+    "versions": {
+      "nrg": "nrg 2026.12",
+      "nrginit++": "nrginit++ 2026.12"
+    },
+    "inputs_sha256": "bec97435cd55cb72405f5183061864c6f67ec104d1563bd724f051776b63e771"
+  },
+  "study": {
+    "runs": 192,
+    "crossings": {
+      "primary:12-16": [
+        0.0288,
+        0.029
+      ],
+      "primary:16-20": [
+        0.0288,
+        0.029
+      ],
+      "coarser:12-16": [
+        0.0288,
+        0.029
+      ],
+      "coarser:16-20": [
+        0.0288,
+        0.029
+      ],
+      "fewer:12-16": [
+        0.0288,
+        0.029
+      ],
+      "fewer:16-20": [
+        0.0288,
+        0.029
+      ]
+    },
+    "max_seed_error": 4.440892098500626e-16,
+    "twists": [
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1.0
+    ]
+  }
+}

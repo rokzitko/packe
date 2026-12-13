@@ -208,7 +208,7 @@ class Problem:
 
 
 def load_problem(directory):
-    from . import chains, vibronic
+    from . import chains, critical, vibronic
 
     text = (directory / "problem.yaml").read_text(encoding="utf-8")
     # BaseLoader preserves the decimal literals, including the field and temperature.
@@ -223,6 +223,7 @@ def load_problem(directory):
         "kondo-flat-2ch/v1": TwoChannelKondo,
         "kondo-flat-1ch/v1": chains.Exchange,
         "resonant-level-pseudogap/v1": Pseudogap,
+        "siam-pseudogap-critical/v1": critical.Critical,
         "resonant-level-ssh/v1": ssh.SSH,
     }
     if spec["model"] in continuum and spec["energy_unit"] == "D":

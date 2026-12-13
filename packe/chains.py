@@ -30,6 +30,15 @@ def trace(H, sz, T):
     return [np.log(w.sum()) + p @ x, rho @ (sz**2), rho @ sz]
 
 
+def manual(case, z, nmax, theta, exponent=0):
+    xi = thermo.hoppings(case.Lambda, z, nmax, exponent=exponent)
+    return {
+        "theta.dat": f"{theta:.17g}\n",
+        "xi.dat": "".join(f"{t:.17g}\n" for t in xi),
+        "zeta.dat": "0\n" * len(xi),
+    }
+
+
 CASES = (
     Series("primary", 3, 1000, target_beta=1.6),
     Series("coarser", 2, 1000, target_beta=1.6),

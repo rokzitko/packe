@@ -46,6 +46,16 @@ def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
     rows = np.loadtxt(path, ndmin=2)
+    if "bath/Gamma_0" in data:
+        if rows.shape[1] != 4:
+            raise ValueError("Expected Gamma_0 T S_imp Tchi_imp")
+        grid, t = data["bath/Gamma_0"], data["thermo/T"]
+        continuum.check_temperatures(rows[:, 0], np.repeat(grid, len(t)), label="Gamma_0")
+        continuum.check_temperatures(rows[:, 1], np.tile(t, len(grid)))
+        for key, col in zip(continuum.OBSERVABLES, rows[:, 2:].T):
+            error = max_error(key, col, data[f"thermo/{key}"].ravel(), atol)
+            print(f"{key}: max absolute error = {error:.6g} over {len(rows)} points")
+        return
     if "thermo/T" in data and "transport/Y" in data and rows.shape[1] == 5:
         continuum.check_temperatures(rows[:, 0], data["thermo/T"])
         for key, column in zip(
@@ -530,6 +540,7 @@ def main():
         "T S_imp Tchi_imp X Y for kondo-003/004, "
         "T S_imp Tchi_imp n_d double [Sz] for siam-004/005/006 (Sz only for 006), "
         "T S_imp Tchi_imp double n_ph charge_displacement for holstein-002, "
+        "Gamma_0 T S_imp Tchi_imp for pseudogap-002, "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), "
         "omega then Re/Im pairs for 4 x 4 matrices in row-major order: G [Sigma [F]] (soc-001), "

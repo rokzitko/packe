@@ -17,6 +17,18 @@ def data(name):
     return sweep.verify(p, p.directory / "reference.h5")[0]
 
 
+class CriticalFlows(unittest.TestCase):
+    def test_pseudogap_basins_and_cooling_drift(self):
+        x = data("pseudogap-002")
+        chi = x["thermo/Tchi_imp"]
+        self.assertAlmostEqual(chi[0, -1], 0.25, delta=0.002)
+        self.assertAlmostEqual(chi[-1, -1], 1 / 32, delta=0.001)
+        self.assertAlmostEqual(x["thermo/S_imp"][-1, -1], np.log(2) / 2, delta=0.003)
+        i = np.searchsorted(x["bath/Gamma_0"], 0.0288)
+        self.assertTrue(np.all(np.diff(chi[i, 11::4]) > 0))
+        self.assertTrue(np.all(np.diff(chi[i + 1, 11::4]) < 0))
+
+
 class Valence(unittest.TestCase):
     def test_hybridized_oscillator(self):
         x = data("holstein-002")
