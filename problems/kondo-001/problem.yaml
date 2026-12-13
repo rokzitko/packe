@@ -1,0 +1,24 @@
+id: kondo-001
+revision: 1
+title: Overscreened spin-1/2 Kondo impurity in two identical flat bands
+model: kondo-flat-2ch/v1
+energy_unit: D
+
+# D is the half-bandwidth. Each channel has local DOS 1/(2D) per spin
+# for |omega| < D. Chemical potential zero, no interchannel hopping.
+# Exchange J S . (s_1 + s_2), with s_a = f_a^dagger sigma f_a / 2.
+parameters:
+  D: 1
+  spin: 1/2
+  channels: 2
+  J: 0.4
+  h: 0
+  potential: 0
+  # T_j/D = 10^(-j/2), in order of decreasing temperature.
+  temperature_indices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  file: test/scientific/SP2K_ENTROPY.md
+  boundary_entropy_doi: 10.1103/PhysRevLett.67.161

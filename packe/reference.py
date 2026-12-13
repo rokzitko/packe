@@ -23,6 +23,16 @@ SOLVER_ATOL = 1e-12
 GRID_ATOL = 1e-13
 
 
+def _temperature_indices(indices):
+    if (
+        not isinstance(indices, list)
+        or not indices
+        or indices != [str(j + 1) for j in range(len(indices))]
+    ):
+        raise ValueError("Expected consecutive temperature indices starting at one")
+    return tuple(map(int, indices))
+
+
 @dataclass(frozen=True)
 class FlatBand:
     """Zero field, epsilon_d = -U/2, in units of the half-bandwidth."""
@@ -43,14 +53,34 @@ class FlatBand:
             raise ValueError("Expected finite parameters with positive U and Gamma")
         if D != 1 or 2 * eps != -U or h != 0:
             raise ValueError("Expected a symmetric SIAM in units of D at zero field")
-        indices = p["temperature_indices"]
-        if (
-            not isinstance(indices, list)
-            or not indices
-            or indices != [str(j + 1) for j in range(len(indices))]
-        ):
-            raise ValueError("Expected consecutive temperature indices starting at one")
-        return cls(p["U"], p["Gamma"], tuple(map(int, indices)))
+        return cls(p["U"], p["Gamma"], _temperature_indices(p["temperature_indices"]))
+
+
+@dataclass(frozen=True)
+class TwoChannelKondo:
+    """Isotropic spin-1/2 exchange with two identical normalized flat bands."""
+
+    J: str
+    temperature_indices: tuple[int, ...]
+
+    @classmethod
+    def from_parameters(cls, p):
+        if set(p) != {"D", "spin", "channels", "J", "h", "potential", "temperature_indices"}:
+            raise ValueError("Unexpected or missing two-channel Kondo parameters")
+        if p["spin"] != "1/2" or p["channels"] != "2":
+            raise ValueError("Expected a spin-1/2 impurity and two channels")
+        try:
+            D, J, h, V = (Decimal(p[key]) for key in ("D", "J", "h", "potential"))
+        except InvalidOperation as error:
+            raise ValueError("Invalid Kondo parameter") from error
+        if not all(isfinite(x) for x in (D, J, h, V)) or J <= 0:
+            raise ValueError("Expected finite parameters with antiferromagnetic exchange")
+        if D != 1 or h != 0 or V != 0:
+            raise ValueError("Expected D=1, zero field and zero potential scattering")
+        return cls(p["J"], _temperature_indices(p["temperature_indices"]))
+
+
+Continuum = FlatBand | TwoChannelKondo
 
 
 @dataclass(frozen=True)
@@ -59,7 +89,7 @@ class Problem:
     revision: int
     title: str
     specification: str
-    model: siam.Star | FlatBand
+    model: siam.Star | Continuum
 
     @property
     def id(self):
@@ -76,8 +106,9 @@ def load_problem(directory):
     spec = yaml.load(text, Loader=yaml.BaseLoader)
     if spec["id"] != directory.name or int(spec["revision"]) < 1:
         raise ValueError(f"{directory}: invalid problem identifier or revision")
-    if spec["model"] == "siam-flat-symmetric/v1" and spec["energy_unit"] == "D":
-        model = FlatBand.from_parameters(spec["parameters"])
+    continuum = {"siam-flat-symmetric/v1": FlatBand, "kondo-flat-2ch/v1": TwoChannelKondo}
+    if spec["model"] in continuum and spec["energy_unit"] == "D":
+        model = continuum[spec["model"]].from_parameters(spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
     if spec["model"] != "siam-star-2/v1" or spec["energy_unit"] != "E_star":
         raise ValueError("Unsupported model or energy unit")

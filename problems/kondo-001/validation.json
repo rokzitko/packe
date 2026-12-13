@@ -1,0 +1,215 @@
+{
+  "id": "kondo-001",
+  "revision": 1,
+  "problem_sha256": "c076624157374607c12d9f8dcef24304b6e19d0a1a081bb350094f941965be3c",
+  "reference_sha256": "ff61ba8f6bcfcaa59b715be5c9c8f58cc9835f4dfdd8cc2a20e3c2ff0cb3eeec",
+  "nrg": {
+    "initializers": {
+      "CLEAN": [
+        "instantiate",
+        "--sp2k-kondo",
+        "--bath-only"
+      ],
+      "KONDO": [
+        "instantiate",
+        "--sp2k-kondo"
+      ]
+    },
+    "inputs_sha256": "2a6b1f958de0d5820ea65cb235f9d2e4d3343c78bac10456b7fa598abfb8fa64",
+    "peak_kept": {
+      "earlier": 4323,
+      "fewer": 3589,
+      "finer": 4801,
+      "primary": 4323
+    },
+    "platform": "Darwin arm64",
+    "versions": {
+      "instantiate": "instantiate 2026.12",
+      "nrg": "nrg 2026.12"
+    }
+  },
+  "study": {
+    "twists": [
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1.0
+    ],
+    "runs": 64,
+    "host_atol": {
+      "S": 0.003,
+      "Tchi": 0.00015
+    },
+    "grid_rtol": 1e-13,
+    "series": {
+      "primary": {
+        "Lambda": 3.1622776601683795,
+        "keep": 8000,
+        "Nmax": 38,
+        "max_error": {
+          "relative_T": 1.3322676295501878e-15,
+          "seed": 5.551115123125783e-17,
+          "extension": 1.7763568394002505e-15,
+          "relative_xi": 9.992007221626409e-16,
+          "host_S": 9.687003477854006e-05,
+          "host_Tchi": 3.2137002913268375e-06
+        },
+        "keepenergy": 14,
+        "target_beta": 1.0
+      },
+      "finer": {
+        "Lambda": 2.154434690031884,
+        "keep": 8000,
+        "Nmax": 55,
+        "max_error": {
+          "relative_T": 2.7755575615628914e-15,
+          "seed": 0.0,
+          "extension": 1.7763568394002505e-15,
+          "relative_xi": 6.661338147750939e-16,
+          "host_S": 0.0010794021246169905,
+          "host_Tchi": 4.274944667681524e-05
+        },
+        "keepenergy": 10,
+        "target_beta": 1.4
+      },
+      "fewer": {
+        "Lambda": 3.1622776601683795,
+        "keep": 8000,
+        "Nmax": 38,
+        "max_error": {
+          "relative_T": 1.3322676295501878e-15,
+          "seed": 5.551115123125783e-17,
+          "extension": 1.7763568394002505e-15,
+          "relative_xi": 9.992007221626409e-16,
+          "host_S": 0.00027622126571280603,
+          "host_Tchi": 1.021041913595866e-05
+        },
+        "keepenergy": 13,
+        "target_beta": 1.0
+      },
+      "earlier": {
+        "Lambda": 3.1622776601683795,
+        "keep": 8000,
+        "Nmax": 37,
+        "max_error": {
+          "relative_T": 1.2212453270876722e-15,
+          "seed": 5.551115123125783e-17,
+          "extension": 1.7763568394002505e-15,
+          "relative_xi": 9.992007221626409e-16,
+          "host_S": 4.5293814388003284e-07,
+          "host_Tchi": 1.4470685982814757e-08
+        },
+        "keepenergy": 14,
+        "target_beta": 1.4
+      }
+    },
+    "max_abs_shift": {
+      "four_twists": {
+        "S_imp": 0.00033613671128951417,
+        "Tchi_imp": 0.00019904039971213594
+      },
+      "finer": {
+        "S_imp": 0.0001090879593134142,
+        "Tchi_imp": 9.998051850654277e-05
+      },
+      "fewer": {
+        "S_imp": 1.2655967379315847e-05,
+        "Tchi_imp": 8.549709021865581e-07
+      },
+      "earlier": {
+        "S_imp": 0.0003474051945128176,
+        "Tchi_imp": 0.0002396236121759987
+      }
+    },
+    "max_pair_spread": {
+      "S_imp": 0.0018714336028995415,
+      "Tchi_imp": 0.0011442752577174864
+    },
+    "max_estimated_abs_error": {
+      "S_imp": 0.0024635872673095527,
+      "Tchi_imp": 0.0015238041695337101
+    },
+    "boundary_entropy": {
+      "T": [
+        1e-08,
+        1e-09
+      ],
+      "S_imp_zero": 0.34657359027997264,
+      "S_imp": {
+        "primary": [
+          0.34657806064978136,
+          0.34657257675201925
+        ],
+        "exact_host": [
+          0.34656882906281583,
+          0.3465633451650537
+        ],
+        "finer": [
+          0.34658365616923237,
+          0.3465774224746395
+        ],
+        "fewer": [
+          0.346569232020455,
+          0.3465637962737177
+        ],
+        "earlier": [
+          0.34656882948280243,
+          0.34656318092832683
+        ]
+      },
+      "primary_minus_limit": [
+        4.4703698087178445e-06,
+        -1.0135279533973751e-06
+      ],
+      "exact_host_minus_primary": [
+        -9.23158696553017e-06,
+        -9.23158696553017e-06
+      ],
+      "atol": 0.0001,
+      "abs_drift": {
+        "primary": 5.48389776211522e-06,
+        "exact_host": 5.48389776211522e-06,
+        "finer": 6.233694592849837e-06,
+        "fewer": 5.4357467372812e-06,
+        "earlier": 5.648554475601308e-06
+      },
+      "drift_atol": 2e-05
+    },
+    "max_mesh_shift": {
+      "S_imp": 0.0002383172351994034,
+      "Tchi_imp": 0.00013964309366945593
+    }
+  },
+  "replay": {
+    "versions": {
+      "instantiate": "instantiate 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "peak_kept": {
+      "primary": 4323
+    },
+    "initializers": {
+      "KONDO": [
+        "instantiate",
+        "--sp2k-kondo"
+      ],
+      "CLEAN": [
+        "instantiate",
+        "--sp2k-kondo",
+        "--bath-only"
+      ]
+    },
+    "inputs_sha256": "bbd727e769e8b888a6faed6ac8473c70af655945dfaada47956ac9ec44fcf12c",
+    "max_abs_error": {
+      "shells/primary/KONDO": 0.0,
+      "shells/primary/CLEAN": 0.0,
+      "shells/primary/xi": 0.0
+    },
+    "atol": 1e-08
+  }
+}

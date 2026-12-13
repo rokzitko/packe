@@ -167,7 +167,7 @@ def compare(model, reference, directory):
     }
 
 
-def execute(inputs, directory):
+def execute(inputs, directory, initializer=("nrginit++",), *, timeout=600):
     """Run in a new directory; preserve the generated inputs, raw output and logs."""
     if any(directory.iterdir()):
         raise ValueError("NRG Ljubljana requires an empty run directory")
@@ -182,7 +182,7 @@ def execute(inputs, directory):
         VECLIB_MAXIMUM_THREADS="1",
     )
     versions = {}
-    for command in (["nrginit++"], ["nrg", "-w", "."]):
+    for command in (initializer, ["nrg", "-w", "."]):
         tool = command[0]
         versions[tool] = subprocess.check_output(
             [tool, "--version"], text=True, cwd=directory, env=env, timeout=30
@@ -195,7 +195,7 @@ def execute(inputs, directory):
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 check=True,
-                timeout=600,
+                timeout=timeout,
             )
     if not (directory / "DONE").is_file():
         raise ValueError(f"{directory}: NRG did not finish")

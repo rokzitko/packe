@@ -1,4 +1,4 @@
-"""Analytical limits and consistency checks for the continuum SIAM entry."""
+"""Analytical limits and consistency checks for the continuum entries."""
 
 import json
 import shutil
@@ -15,6 +15,7 @@ from packe.__main__ import compare_table
 from packe.reference import PROBLEMS, load_problem
 
 CASE = load_problem(PROBLEMS / "siam-002")
+KONDO = load_problem(PROBLEMS / "kondo-001")
 
 
 class ShellPhysics(unittest.TestCase):
@@ -36,23 +37,26 @@ class ShellPhysics(unittest.TestCase):
                 np.testing.assert_allclose(result, thermo.host([v], T), atol=1e-14, rtol=0)
 
     def test_unshifted_wilson_chain(self):
-        for case in continuum.STUDY[:3]:
-            L = case.Lambda
-            nmax = case.nmax(CASE.model)
-            n = np.arange(nmax + 1)
-            c = (1 - 1 / L) / np.log(L)
-            exact = c * L ** (-n / 2) * (1 - L ** (-n - 1))
-            exact /= np.sqrt((1 - L ** (-2 * n - 1)) * (1 - L ** (-2 * n - 3)))
-            np.testing.assert_allclose(thermo.hoppings(L, 1, nmax), exact, atol=0, rtol=1e-13)
+        for problem in (CASE, KONDO):
+            for case in continuum.study(problem.model).series:
+                L = case.Lambda
+                nmax = case.nmax(problem.model)
+                n = np.arange(nmax + 1)
+                c = (1 - 1 / L) / np.log(L)
+                exact = c * L ** (-n / 2) * (1 - L ** (-n - 1))
+                exact /= np.sqrt((1 - L ** (-2 * n - 1)) * (1 - L ** (-2 * n - 3)))
+                np.testing.assert_allclose(thermo.hoppings(L, 1, nmax), exact, atol=0, rtol=1e-13)
 
     def test_twist_pairs_match_at_opposite_parity(self):
-        for case in continuum.STUDY:
-            for z in continuum.TWISTS[:4]:
-                a, beta = case.schedule(CASE.model, z)
-                b, other = case.schedule(CASE.model, z + 0.5)
-                np.testing.assert_array_equal(a, b + 1)
-                self.assertEqual(beta, other)
-                self.assertTrue(b[0] > 0 and a[-1] <= case.nmax(CASE.model))
+        for problem in (CASE, KONDO):
+            model = problem.model
+            for case in continuum.study(model).series:
+                for z in continuum.TWISTS[:4]:
+                    a, beta = case.schedule(model, z)
+                    b, other = case.schedule(model, z + 0.5)
+                    np.testing.assert_array_equal(a, b + 1)
+                    self.assertEqual(beta, other)
+                    self.assertTrue(b[0] > 0 and a[-1] <= case.nmax(model))
 
 
 class ContinuumReference(unittest.TestCase):

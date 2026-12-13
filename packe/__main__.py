@@ -15,7 +15,7 @@ from .reference import (
     GRID_ATOL,
     PROBLEMS,
     SOLVER_ATOL,
-    FlatBand,
+    Continuum,
     generate,
     load_problem,
     max_error,
@@ -44,7 +44,7 @@ def compare_table(path, data, atol):
 
 def check(problem, args):
     path = args.reference or problem.directory / "reference.h5"
-    if isinstance(problem.model, FlatBand):
+    if isinstance(problem.model, Continuum):
         if args.command == "verify" and args.triqs:
             raise ValueError(f"{problem.id} has no associated TRIQS archive")
         data, study, info = continuum.verify(problem, path)
@@ -63,11 +63,17 @@ def check(problem, args):
         "reference_sha256": sha256(path.read_bytes()).hexdigest(),
         **report,
     }
-    if isinstance(problem.model, FlatBand):
+    if isinstance(problem.model, Continuum):
         print(
             f"{problem.id} r{problem.revision}: verified {len(data['thermo/T'])} temperatures "
-            "from archived SIAM/host pairs"
+            "from archived impurity/host pairs"
         )
+        if "boundary_entropy" in study:
+            check = study["boundary_entropy"]
+            print(
+                f"S_imp at T/D={check['T'][-1]:g}: {check['S_imp']['primary'][-1]:.8f}, "
+                f"difference from ln(2)/2: {check['primary_minus_limit'][-1]:+.3g}"
+            )
         if args.nrg:
             report["replay"] = continuum.reproduce(problem, path, args.jobs)
             error = max(report["replay"]["max_abs_error"].values())
@@ -119,9 +125,9 @@ def main():
     commands.add_parser("list", help="list available problems")
     build = commands.add_parser("generate", help="write a new HDF5 reference using ED or NRG Ljubljana")
     build.add_argument("--output", type=Path, required=True, help="new file, never overwritten")
-    build.add_argument("--from-runs", type=Path, help="reuse a complete siam-002 NRG sweep")
+    build.add_argument("--from-runs", type=Path, help="reuse a complete continuum NRG sweep")
     test = commands.add_parser("verify", help="verify the reference and check selected solvers")
-    test.add_argument("--nrg", action="store_true", help="run nrginit++ and nrg from PATH")
+    test.add_argument("--nrg", action="store_true", help="run the native initializer and nrg from PATH")
     test.add_argument("--triqs", action="store_true", help="download and cache pinned TRIQS archives")
     test.add_argument("--report", type=Path, help="write a new JSON comparison report")
     compare = commands.add_parser("compare", help="check solver output against a verified reference")
@@ -129,12 +135,12 @@ def main():
         command.add_argument("problem", choices=entries)
     for command in (build, test):
         command.add_argument(
-            "--jobs", type=int, default=1, help="parallel siam-002 NRG runs (default 1)"
+            "--jobs", type=int, default=1, help="parallel continuum NRG runs (default 1)"
         )
     compare.add_argument(
         "table",
         type=Path,
-        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001) or T S_imp Tchi_imp (siam-002)",
+        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001) or T S_imp Tchi_imp (continuum)",
     )
     compare.add_argument("--atol", type=float, default=SOLVER_ATOL, help="absolute tolerance for values")
     for command in (test, compare):
@@ -150,7 +156,7 @@ def main():
         if args.command == "generate":
             if args.output.exists():
                 raise FileExistsError(f"{args.output} already exists")
-            if isinstance(problem.model, FlatBand):
+            if isinstance(problem.model, Continuum):
                 work = args.from_runs or continuum.sweep(problem, args.jobs)
                 continuum.generate(problem, args.output, work)
             else:

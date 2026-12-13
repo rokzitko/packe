@@ -10,12 +10,14 @@ estimates and executable checks. The model definition is independent of the solv
 |---|---:|---|---|
 | [siam-001](problems/siam-001/) | 1 | Anderson impurity in a local field, two discrete bath levels | Full diagonalization, checked with NRG Ljubljana and TRIQS archives |
 | [siam-002](problems/siam-002/) | 1 | Symmetric Anderson impurity, flat band of finite width | NRG Ljubljana impurity thermodynamics with a convergence study |
+| [kondo-001](problems/kondo-001/) | 1 | Spin-$1/2$ Kondo impurity, two identical flat bands | NRG Ljubljana thermodynamics and a boundary-CFT entropy check |
 
-Both entries are candidates for scientific review. The [finite-bath data](problems/siam-001/reference.h5)
+All three entries are candidates for scientific review. The [finite-bath data](problems/siam-001/reference.h5)
 contain all 64 many-body energies, thermodynamics, occupations, spectral weights
-and Matsubara Green functions. The [continuum data](problems/siam-002/reference.h5)
-trace the entropy and uniform spin susceptibility through the screening
-crossover. They include the underlying shell data and sensitivity to numerical settings.
+and Matsubara Green functions. The continuum entries follow the entropy and
+uniform spin susceptibility through [screening](problems/siam-002/) and
+[overscreening](problems/kondo-001/). They include the underlying shell data
+and sensitivity to numerical settings.
 
 ## Reproduce the reference
 
@@ -28,14 +30,17 @@ python -m pip install -r requirements.txt
 python -m packe list
 python -m packe verify siam-001
 python -m packe verify siam-002
+python -m packe verify kondo-001
 python -m unittest discover -s tests -v
 ```
 
 Verification works offline after installation. For `siam-001` it recomputes
 all 19 datasets from the [model](problems/siam-001/problem.yaml) at two working
-precisions and checks spectral moments. For `siam-002` it reconstructs the
+precisions and checks spectral moments. For each continuum entry it reconstructs the
 Wilson chains, checks the interacting seed and free host, then repeats the
 subtractions, twist averages and uncertainty calculation from archived NRG data.
+For `kondo-001` it also diagonalizes the 512-state first extension and compares
+the low-temperature impurity entropy with $\tfrac12\ln 2$.
 
 To generate a separate copy of the exact-diagonalization reference and verify it:
 
@@ -55,7 +60,7 @@ python -m packe verify siam-001 --nrg --triqs --report runs/comparison.json
 ```
 
 - `--nrg` runs [NRG Ljubljana](https://github.com/rokzitko/nrgljubljana) natively.
-  Put `nrginit++` and `nrg` from the 2026.12 series on `PATH`
+  For the Anderson models put `nrginit++` and `nrg` from the 2026.12 series on `PATH`
   ([source build](https://github.com/rokzitko/nrgljubljana#advanced-compilation-from-source)).
   Each run preserves its inputs, logs and outputs under `runs/<problem>/nrg-*/`.
   `siam-001` uses an exact finite chain, full state retention and direct FDM Matsubara evaluation.
@@ -75,6 +80,15 @@ The first command below repeats the 16 primary runs; the second runs the full
 ```sh
 python -m packe verify siam-002 --nrg --jobs 4
 python -m packe generate siam-002 --jobs 4 --output runs/continuum.h5
+```
+
+For `kondo-001`, use `instantiate` with `--sp2k-kondo` support and `nrg` with
+`SYM_MORE=ON`. See the [pinned build and reproduction commands](problems/kondo-001/#reproduction).
+The primary replay uses 16 runs and the full convergence study uses 64.
+
+```sh
+python -m packe verify kondo-001 --nrg --jobs 4
+python -m packe generate kondo-001 --jobs 4 --output runs/kondo-001.h5
 ```
 
 ## Check another solver
@@ -97,14 +111,16 @@ nonzero status on an incomplete or mismatched grid, nonfinite data or an error
 above `--atol` (default $10^{-12}$). The grid tolerance is $10^{-13}$.
 For stochastic data this is a numerical comparison, not a statistical test.
 
-For `siam-002`, provide the three columns `T/D S_imp Tchi_imp` in decreasing
-temperature order, on all 11 [specified temperatures](problems/siam-002/).
+For either continuum entry, provide the three columns `T/D S_imp Tchi_imp` in
+decreasing temperature order: all 11 temperatures for [siam-002](problems/siam-002/)
+or all 12 for [kondo-001](problems/kondo-001/). Omit the separate entropy checks.
 The temperature tolerance is relative, $10^{-13}$. `--atol` applies to both
 dimensionless observables. Choose it for the intended comparison; the
 pointwise NRG uncertainty estimates are available separately in the HDF5 file.
 
 ```sh
 python -m packe compare siam-002 thermodynamics.dat --atol 1e-3
+python -m packe compare kondo-001 two-channel.dat --atol 3e-3
 ```
 
 ## Reference policy
