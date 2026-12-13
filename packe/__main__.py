@@ -46,6 +46,13 @@ def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
     rows = np.loadtxt(path, ndmin=2)
+    if "bath/Delta" in data:
+        if rows.shape[1] != 2:
+            raise ValueError("Expected Delta E_doublet_minus_E_singlet")
+        continuum.check_temperatures(rows[:, 0], data["bath/Delta"], label="Delta")
+        error = max_error("levels/gap", rows[:, 1], data["levels/gap"], atol)
+        print(f"Signed splitting: max absolute error = {error:.6g} over {len(rows)} gaps")
+        return
     if "bath/Gamma_0" in data or "thermo/T_over_Gamma" in data:
         if "bath/Gamma_0" in data:
             axis, temp = "bath/Gamma_0", "thermo/T"
@@ -564,6 +571,7 @@ def main():
         "T S_imp Tchi_imp double n_ph charge_displacement for holstein-002, "
         "Gamma_0 T S_imp Tchi_imp for pseudogap-002, "
         "Gamma T_over_Gamma Gamma_chi Gamma_S_over_T for siam-008, "
+        "Delta E_doublet_minus_E_singlet for sc-002, "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), "
         "omega then Re/Im pairs for 4 x 4 matrices in row-major order: G [Sigma [F]] (soc-001), "

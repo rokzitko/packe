@@ -1,0 +1,23 @@
+{
+  "id": "sc-002",
+  "revision": 1,
+  "problem_sha256": "a576c6037cec7d90c887f0ab93f03383d79b4aff2ae39d32f79576135fbb9e72",
+  "reference_sha256": "79c0d2f39f733770ca46e24d54b6d46862ac33361a7e835550661a82f4fc4740",
+  "nrg": {
+    "platform": "Darwin arm64",
+    "versions": {
+      "nrg": "nrg 2026.12",
+      "nrginit++": "nrginit++ 2026.12"
+    },
+    "inputs_sha256": "9645b95bff990263aba92c6aff6c0c7354a11027ae581496edc041918784a47a"
+  },
+  "study": {
+    "runs": 312,
+    "seed_error": 1.3751499938763345e-13,
+    "crossing_bracket": [
+      0.000833,
+      0.000836
+    ],
+    "max_abs_error": 2.0666437896546194e-06
+  }
+}

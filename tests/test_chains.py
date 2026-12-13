@@ -18,6 +18,23 @@ def data(name):
 
 
 class CriticalFlows(unittest.TestCase):
+    def test_signed_subgap_crossing(self):
+        p = load_problem(PROBLEMS / "sc-002")
+        x, report, _ = sweep.verify(p, p.directory / "reference.h5")
+        self.assertEqual(report["crossing_bracket"], [0.000833, 0.000836])
+        delta, gap = x["bath/Delta"], x["levels/gap"]
+        np.testing.assert_array_equal(x["levels/excitation"], abs(gap))
+        self.assertTrue(np.all(abs(gap) < delta))
+        unresolved = abs(gap) <= x["uncertainty/levels/gap"]
+        np.testing.assert_array_equal(delta[unresolved], [0.000834, 0.000835])
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "splittings"
+            np.savetxt(path, np.column_stack((delta, gap)))
+            compare_table(path, x, 0)
+            np.savetxt(path, np.column_stack((delta, abs(gap))))
+            with self.assertRaises(ValueError):
+                compare_table(path, x, 1e-8)
+
     def test_pseudogap_basins_and_cooling_drift(self):
         x = data("pseudogap-002")
         chi = x["thermo/Tchi_imp"]

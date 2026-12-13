@@ -1,0 +1,16 @@
+id: sc-002
+revision: 1
+title: Subgap excitation of a symmetric Anderson impurity in a finite-gap BCS band
+model: siam-bcs/v1
+energy_unit: D
+parameters:
+  D: 1
+  epsilon_d: -0.05
+  U: 0.1
+  Gamma: 0.01
+  h: 0
+  Delta: [0.0002, 0.0005, 0.00075, 0.000833, 0.000834, 0.000835, 0.000836,
+          0.00085, 0.001, 0.0015, 0.002, 0.003, 0.01]
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
