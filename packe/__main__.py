@@ -635,9 +635,16 @@ def main():
                 if args.recompute:
                     method = native_method(problem.model)
                     path = directory / "reference.h5"
-                    data = method.verify(problem, path)[0] if method else verify(problem, path)
+                    saved = json.loads((directory / "validation.json").read_text())
+                    if method:
+                        data, study, _ = method.verify(problem, path)
+                        evaluation.check_report(problem.id, saved["study"], study)
+                    else:
+                        data = verify(problem, path)
+                        evaluation.check_report(problem.id, saved["datasets_reproduced"], len(data))
                     if (directory / "cthyb.json").exists():
-                        cthyb.compare(problem, data, directory / "cthyb.json")
+                        replicas = cthyb.compare(problem, data, directory / "cthyb.json")
+                        evaluation.check_report(problem.id, saved["cthyb"], replicas)
                 status = "complete" if result["review_complete"] else "pending"
                 count = len(result["observables"])
                 print(f"{problem.id} r{problem.revision}: {count} observables, review {status}")

@@ -15,7 +15,9 @@ python -m packe audit --recompute
 `audit` checks that the saved validation identifies the exact YAML and HDF5
 files and agrees with the archived provenance. It also checks CT-HYB replica
 hashes. `--recompute` repeats every reference calculation or reduction and
-the offline CT-HYB comparisons. Use the [test suite](../README.md#reproduce-the-reference)
+the offline CT-HYB comparisons. It checks the saved NRG study and CT-HYB
+summaries against these reductions, allowing absolute roundoff differences
+up to $10^{-12}$ in floating-point diagnostics. Use the [test suite](../README.md#reproduce-the-reference)
 for additional independent checks and `verify --nrg` for new native runs.
 
 ## Interpretation

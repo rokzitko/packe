@@ -7,7 +7,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from packe.evaluation import evaluate
+from packe.evaluation import check_report, evaluate
 from packe.reference import PROBLEMS, load_problem
 
 
@@ -16,6 +16,13 @@ def observable(name, key):
 
 
 class Assessment(unittest.TestCase):
+    def test_summary_cannot_narrow_the_transition_bracket(self):
+        path = PROBLEMS / "sc-002" / "validation.json"
+        study = json.loads(path.read_text())["study"]
+        altered = {**study, "crossing_bracket": [0.000834, 0.000835]}
+        with self.assertRaisesRegex(ValueError, "crossing_bracket"):
+            check_report("sc-002", altered, study)
+
     def test_entire_grid_and_width_order(self):
         key = "thermo/Tchi_imp"
         sections = observable("pseudogap-002", key)

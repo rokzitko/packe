@@ -1,6 +1,7 @@
 """Use and limitations of each observable on its actual reference grid."""
 
 import json
+import math
 from hashlib import sha256
 from itertools import groupby
 from pathlib import Path
@@ -78,6 +79,28 @@ def evidence(problem, archive):
     if ("cthyb" in report or replicas.exists()) and report["cthyb"]["sha256"] != digest(replicas):
         raise ValueError(f"{problem.id}: CT-HYB digest mismatch")
     return report
+
+
+def check_report(key, saved, calculated):
+    """Compare nested reduction summaries, including the reported crossover brackets."""
+    if isinstance(calculated, dict) and isinstance(saved, dict) and saved.keys() == calculated.keys():
+        for field, value in calculated.items():
+            check_report(f"{key}.{field}", saved[field], value)
+        return
+    if (
+        isinstance(calculated, (list, tuple))
+        and isinstance(saved, list)
+        and len(saved) == len(calculated)
+    ):
+        for i, value in enumerate(calculated):
+            check_report(f"{key}[{i}]", saved[i], value)
+        return
+    if isinstance(calculated, float) and isinstance(saved, float):
+        if math.isclose(calculated, saved, rel_tol=0, abs_tol=1e-12):
+            return
+    elif type(calculated) is type(saved) and calculated == saved:
+        return
+    raise ValueError(f"{key}: saved validation differs from the offline calculation")
 
 
 def exact_note(name, path):
