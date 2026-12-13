@@ -1,0 +1,17 @@
+id: siam-008
+revision: 1
+title: Approach to the Bethe-ansatz limit of the symmetric Anderson impurity
+model: siam-wide-band/v1
+energy_unit: D
+parameters:
+  D: 1
+  U_over_Gamma: 10
+  epsilon_over_U: -0.5
+  h: 0
+  Gamma: [0.01, 0.001, 0.0001]
+  temperature_indices_over_Gamma: [4, 5, 6, 7]
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  bethe_series: 10.1103/PhysRevB.28.6904
+  equivalence: 10.1051/jphys:019850046090145900

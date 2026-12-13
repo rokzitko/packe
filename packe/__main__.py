@@ -46,13 +46,19 @@ def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
     rows = np.loadtxt(path, ndmin=2)
-    if "bath/Gamma_0" in data:
+    if "bath/Gamma_0" in data or "thermo/T_over_Gamma" in data:
+        if "bath/Gamma_0" in data:
+            axis, temp = "bath/Gamma_0", "thermo/T"
+            keys = continuum.OBSERVABLES
+        else:
+            axis, temp = "bath/Gamma", "thermo/T_over_Gamma"
+            keys = ("Gamma_chi", "Gamma_S_over_T")
         if rows.shape[1] != 4:
-            raise ValueError("Expected Gamma_0 T S_imp Tchi_imp")
-        grid, t = data["bath/Gamma_0"], data["thermo/T"]
-        continuum.check_temperatures(rows[:, 0], np.repeat(grid, len(t)), label="Gamma_0")
-        continuum.check_temperatures(rows[:, 1], np.tile(t, len(grid)))
-        for key, col in zip(continuum.OBSERVABLES, rows[:, 2:].T):
+            raise ValueError(f"Expected {axis} {temp} {' '.join(keys)}")
+        grid, t = data[axis], data[temp]
+        continuum.check_temperatures(rows[:, 0], np.repeat(grid, len(t)), label=axis)
+        continuum.check_temperatures(rows[:, 1], np.tile(t, len(grid)), label=temp)
+        for key, col in zip(keys, rows[:, 2:].T):
             error = max_error(key, col, data[f"thermo/{key}"].ravel(), atol)
             print(f"{key}: max absolute error = {error:.6g} over {len(rows)} points")
         return
@@ -545,6 +551,7 @@ def main():
         "T S_imp Tchi_imp n_d double [Sz] for siam-004/005/006 (Sz only for 006), "
         "T S_imp Tchi_imp double n_ph charge_displacement for holstein-002, "
         "Gamma_0 T S_imp Tchi_imp for pseudogap-002, "
+        "Gamma T_over_Gamma Gamma_chi Gamma_S_over_T for siam-008, "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), "
         "omega then Re/Im pairs for 4 x 4 matrices in row-major order: G [Sigma [F]] (soc-001), "

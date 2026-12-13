@@ -1,0 +1,177 @@
+{
+  "id": "siam-008",
+  "revision": 1,
+  "problem_sha256": "49aaa6689a0ec8dfb3fdef88ad0a0a4fe109777a66deba50126b9b0c6fbd23fb",
+  "reference_sha256": "d2dcf698385a1b4e524d31500f63772901d2f03ba62a4e1a685a93b163441182",
+  "nrg": {
+    "platform": "Darwin arm64",
+    "versions": {
+      "nrg": "nrg 2026.12",
+      "nrginit++": "nrginit++ 2026.12"
+    },
+    "inputs_sha256": "b3b48ea232f7b1861c0674947979b23d780c6d374c68ce2ed64e50a754938045"
+  },
+  "study": {
+    "runs": 72,
+    "precision_change": 4.2677981007976375e-40,
+    "comparison": {
+      "Gamma_chi": {
+        "limit": 4.854300483135817,
+        "cold_relative_deviation": [
+          0.01639223479275631,
+          0.0014018671961921747,
+          -7.585906404039555e-05
+        ],
+        "extrapolation": 4.854348000346756,
+        "extrapolation_sensitivity": 0.0025646531539472114
+      },
+      "Gamma_S_over_T": {
+        "limit": 32.0082759996312,
+        "cold_relative_deviation": [
+          0.016070002360162094,
+          0.0011577556184620974,
+          -0.00031220599570591645
+        ],
+        "extrapolation": 32.00730403539709,
+        "extrapolation_sensitivity": 0.03033296986548932
+      }
+    },
+    "bands": [
+      {
+        "series": {
+          "primary": {
+            "Lambda": 2.154434690031884,
+            "keep": 900,
+            "Nmax": 34,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 4.440892098500626e-16
+            }
+          },
+          "coarser": {
+            "Lambda": 3.1622776601683795,
+            "keep": 900,
+            "Nmax": 23,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 4.440892098500626e-16
+            }
+          },
+          "fewer": {
+            "Lambda": 2.154434690031884,
+            "keep": 620,
+            "Nmax": 34,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 4.440892098500626e-16
+            }
+          }
+        },
+        "twists": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "max_estimated_abs_error": {
+          "thermo/S_imp": 0.00019245470424511524,
+          "thermo/Tchi_imp": 3.647634291503721e-05
+        }
+      },
+      {
+        "series": {
+          "primary": {
+            "Lambda": 2.154434690031884,
+            "keep": 900,
+            "Nmax": 40,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 5.551115123125783e-17
+            }
+          },
+          "coarser": {
+            "Lambda": 3.1622776601683795,
+            "keep": 900,
+            "Nmax": 27,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 4.440892098500626e-16
+            }
+          },
+          "fewer": {
+            "Lambda": 2.154434690031884,
+            "keep": 620,
+            "Nmax": 40,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 5.551115123125783e-17
+            }
+          }
+        },
+        "twists": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "max_estimated_abs_error": {
+          "thermo/S_imp": 9.131345034762983e-05,
+          "thermo/Tchi_imp": 9.81978960837293e-06
+        }
+      },
+      {
+        "series": {
+          "primary": {
+            "Lambda": 2.154434690031884,
+            "keep": 900,
+            "Nmax": 46,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 2.7755575615628914e-17
+            }
+          },
+          "coarser": {
+            "Lambda": 3.1622776601683795,
+            "keep": 900,
+            "Nmax": 31,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 4.440892098500626e-16
+            }
+          },
+          "fewer": {
+            "Lambda": 2.154434690031884,
+            "keep": 620,
+            "Nmax": 46,
+            "target_beta": 1.6,
+            "max_error": {
+              "seed": 2.7755575615628914e-17
+            }
+          }
+        },
+        "twists": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "max_estimated_abs_error": {
+          "thermo/S_imp": 9.387023857232446e-05,
+          "thermo/Tchi_imp": 1.0185273448232168e-05
+        }
+      }
+    ]
+  }
+}
