@@ -22,6 +22,7 @@ from . import (
     nrg,
     pseudogap,
     quench,
+    release,
     review,
     siam,
     site,
@@ -542,6 +543,14 @@ def main():
     commands.add_parser("list", help="list available problems")
     web = commands.add_parser("site", help="generate the offline searchable catalogue with Pandoc")
     web.add_argument("--output", type=Path, required=True, help="new directory")
+    freeze = commands.add_parser("release", help="build a reproducible local ZIP from a clean checkout")
+    freeze.add_argument("version", help="MAJOR.MINOR.PATCH[-rc.N]")
+    freeze.add_argument("--output", type=Path, default=Path("runs/releases"), help="output directory")
+    freeze.add_argument("--lock", action="store_true", help="write a new releases/VERSION.json record")
+    freeze.add_argument("--metadata", type=Path, help="editorial metadata for a reviewed edition")
+    inspect = commands.add_parser("check-release", help="verify a ZIP against a trusted version record")
+    inspect.add_argument("archive", type=Path)
+    inspect.add_argument("--record", required=True, type=Path)
     assess = commands.add_parser("evaluate", help="inspect numerical evidence and limits of use")
     assess.add_argument("problem", choices=entries)
     assess.add_argument("--observable", help="restrict to one HDF5 path, e.g. spectral/A")
@@ -603,6 +612,13 @@ def main():
         command.add_argument("--reference", type=Path, help="check an alternate HDF5 reference")
     args = parser.parse_args()
     try:
+        if args.command == "release":
+            release.freeze(args.version, args.output, args.metadata, args.lock)
+            return
+        if args.command == "check-release":
+            release.check(args.archive, json.loads(args.record.read_text()))
+            print(f"Verified {args.archive}")
+            return
         if args.command == "site":
             site.build(args.output)
             print(f"Wrote {args.output / 'index.html'}")

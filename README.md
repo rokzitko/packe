@@ -367,3 +367,6 @@ python -m packe compare ssh-001 spin.dat --atol 1e-10
    Candidate entries require scientific review before release as recommended values.
    The [review procedure](problems/REVIEW.md) records independent decisions
    for individual observables and parameter ranges.
+4. **Freeze the cited data.** [Version records](problems/RELEASE.md) identify
+   the source commit, all entry revisions and SHA-256 digests. Candidate ZIPs
+   are private working editions. Cite a published edition by its version DOI.
