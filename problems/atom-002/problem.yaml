@@ -1,0 +1,8 @@
+id: atom-002
+revision: 1
+title: Asymmetric Hubbard atom
+model: hubbard-atom/v1
+energy_unit: E_star
+parameters: {epsilon_d: -0.15, U: 1, h: 0, beta: 10, n_iw: 50}
+source:
+  method: exact grand-canonical trace

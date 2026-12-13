@@ -1,0 +1,8 @@
+id: atom-003
+revision: 1
+title: Spin-split Hubbard atom
+model: hubbard-atom/v1
+energy_unit: E_star
+parameters: {epsilon_d: -0.5, U: 1, h: 0.125, beta: 10, n_iw: 50}
+source:
+  method: exact grand-canonical trace

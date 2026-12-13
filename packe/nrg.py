@@ -11,7 +11,7 @@ from hashlib import sha256
 
 import numpy as np
 
-from . import holstein, quench, soc, ssh, thermo
+from . import atom, holstein, quench, soc, ssh, thermo
 from .hund import Dimer
 from .reference import GRID_ATOL, SOLVER_ATOL, max_error
 
@@ -47,7 +47,10 @@ def _star_observables(model):
 def _inputs(model, *, gate=None):
     if isinstance(model, soc.SpinOrbit):
         return _soc_inputs(model)
-    theta, onsite, hopping = chain(model)
+    if isinstance(model, atom.Hubbard):
+        theta, onsite, hopping = 0, (0, 0), 0
+    else:
+        theta, onsite, hopping = chain(model)
     operators, local = _star_observables(model)
     files = {}
     if isinstance(model, Dimer):
@@ -206,8 +209,23 @@ def _star_equilibrium(model, reference, directory):
     if not (directory / "DONE").is_file():
         raise ValueError("NRG did not finish")
     # Both bath onsite terms in NRG are zeta_j (n_j - 1). The star uses E_j n_j.
-    shift = sum(map(float, model.E))
-    values = {"levels/energy": _levels(directory, reference) + shift}
+    atomic = isinstance(model, atom.Hubbard)
+    shift = 0 if atomic else sum(map(float, model.E))
+    if atomic:
+        # Two inert auxiliary orbitals, including every spin and charge sector.
+        expected = defaultdict(list)
+        for state in range(64):
+            u, d = (state & 21).bit_count(), (state & 42).bit_count()
+            expected[u + d - 3, u - d + 1].append((reference["levels/energy"][state & 3], state & 3))
+        levels = _sector_levels(directory, {k: len(v) for k, v in expected.items()})
+        energies = np.empty(4)
+        for k, states in expected.items():
+            for actual, (energy, i) in zip(levels[k], sorted(states), strict=True):
+                max_error(f"atom sector {k}", actual, energy, SOLVER_ATOL)
+                energies[i] = actual
+        values = {"levels/energy": energies}
+    else:
+        values = {"levels/energy": _levels(directory, reference) + shift}
     thermo = _row(directory / "tdfdm", ["T", "E_fdm", "C_fdm", "F_fdm", "S_fdm"])
     _, fields = _star_observables(model)
     local = _row(directory / "customfdm", ["T", "I", *fields.values()])
@@ -216,6 +234,9 @@ def _star_equilibrium(model, reference, directory):
     max_error("identity", local["I"], 1, SOLVER_ATOL)
     for name in ("E", "F", "S", "C"):
         values[f"thermo/{name}"] = thermo[f"{name}_fdm"] + (shift if name in ("E", "F") else 0)
+    if atomic:
+        values["thermo/F"] += math.log(16) / float(model.beta)
+        values["thermo/S"] -= math.log(16)
     for key, name in fields.items():
         values[f"local/{key}"] = local[name]
     return values
@@ -238,7 +259,11 @@ def compare(model, reference, directory):
         errors[key] = max_error(key, actual, reference[key][model.n_iw :], SOLVER_ATOL)
     return {
         "states": len(values["levels/energy"]),
-        "energy_offset_added": sum(map(float, model.E)),
+        **(
+            {"spectator_degeneracy": 16}
+            if isinstance(model, atom.Hubbard)
+            else {"energy_offset_added": sum(map(float, model.E))}
+        ),
         "frequencies_per_spin": model.n_iw,
         "max_abs_error": errors,
     }

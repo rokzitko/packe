@@ -26,6 +26,9 @@ estimates and executable checks. The model definition is independent of the solv
 | [siam-004](problems/siam-004/) | 1 | Asymmetric continuum Anderson impurity | Screening and charge fluctuations |
 | [siam-005](problems/siam-005/) | 1 | Mixed-valence Anderson impurity | Entropy, spin response and valence |
 | [siam-006](problems/siam-006/) | 1 | Local field on the symmetric impurity | Magnetization and connected uniform susceptibility |
+| [atom-001](problems/atom-001/) | 1 | Symmetric Hubbard atom | Exact self-energy pole and connected responses |
+| [atom-002](problems/atom-002/) | 1 | Asymmetric Hubbard atom | Thermal transfer of spectral weight |
+| [atom-003](problems/atom-003/) | 1 | Hubbard atom in a field | Spin-resolved poles and magnetization |
 
 Entries are candidates for scientific review. The equilibrium
 finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)

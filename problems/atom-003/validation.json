@@ -1,0 +1,38 @@
+{
+  "id": "atom-003",
+  "revision": 1,
+  "problem_sha256": "c09318414af19e70b52a2bae0fc5b84c2e98188918466c6151c2f7cbfba6c35a",
+  "reference_sha256": "93de4620ac7acbdbef8aa45d5ebca2198612981a8c4f40a73854f1e75ec44e78",
+  "datasets_reproduced": 25,
+  "solver_atol": 1e-12,
+  "grid_atol": 1e-13,
+  "nrg": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "input_sha256": {
+      "param": "6683823e4cd23c4188edd12a72622cc9bf47a802d40c6663fab806d2057f1120",
+      "theta.dat": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "xi.dat": "52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262",
+      "zeta.dat": "52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262"
+    },
+    "states": 4,
+    "spectator_degeneracy": 16,
+    "frequencies_per_spin": 50,
+    "max_abs_error": {
+      "levels/energy": 0.0,
+      "thermo/E": 1.1102230246251565e-16,
+      "thermo/F": 0.0,
+      "thermo/S": 8.881784197001252e-16,
+      "thermo/C": 1.1102230246251565e-16,
+      "local/n_d": 2.220446049250313e-16,
+      "local/n_up": 0.0,
+      "local/n_down": 2.7755575615628914e-17,
+      "local/double": 4.336808689942018e-19,
+      "green/up": 3.554447978966673e-16,
+      "green/down": 2.482534153247273e-16
+    }
+  }
+}

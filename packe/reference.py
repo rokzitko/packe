@@ -16,7 +16,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import flat, holstein, hund, junction, pseudogap, quench, siam, soc, ssh
+from . import atom, flat, holstein, hund, junction, pseudogap, quench, siam, soc, ssh
 
 if TYPE_CHECKING:
     from .chains import Chain
@@ -184,6 +184,7 @@ class Problem:
     specification: str
     model: (
         siam.Star
+        | atom.Hubbard
         | hund.Dimer
         | junction.Junction
         | holstein.Atom
@@ -229,6 +230,7 @@ def load_problem(directory):
         model = Dynamics.from_parameters(spec["model"], spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
     discrete = {
+        "hubbard-atom/v1": atom.Hubbard,
         "siam-junction-atomic/v1": junction.Junction,
         "kanamori-dimer-star/v1": hund.Dimer,
         "anderson-holstein-atomic/v1": holstein.Atom,
@@ -263,6 +265,8 @@ def _unit(key, model):
         "green/Delta",
         "local/interaction",
         "self_energy/matrix",
+        "self_energy/up",
+        "self_energy/down",
         "self_energy/static",
         "bath/first",
         "spectral/Gamma",
@@ -286,6 +290,8 @@ def _unit(key, model):
         "spin/B",
         "spin/chi",
         "spin/elastic",
+        "spin/chi_static",
+        "charge/chi_static",
     ):
         return f"1/{unit}"
     if key == "phase/phi":
@@ -302,6 +308,8 @@ def _unit(key, model):
 
 
 def _solver(model):
+    if isinstance(model, atom.Hubbard):
+        return atom
     if isinstance(model, Dynamics) and model.free:
         return flat
     if isinstance(model, soc.SpinOrbit):
@@ -358,6 +366,8 @@ def _evaluate(model):
         "green/matrix",
         "local/rho",
         "self_energy/matrix",
+        "self_energy/up",
+        "self_energy/down",
         "self_energy/static",
         "self_energy/moment",
         "self_energy/mixed",
@@ -405,7 +415,9 @@ def _estimate(key, value):
 
 def _identity(problem):
     method = "full ED (star basis)"
-    if isinstance(problem.model, junction.Junction):
+    if isinstance(problem.model, atom.Hubbard):
+        method = "analytic (grand-canonical Hubbard atom)"
+    elif isinstance(problem.model, junction.Junction):
         method = "analytic (superconducting atom)"
     elif isinstance(problem.model, holstein.Atom):
         method = "analytic (displaced oscillator)"
