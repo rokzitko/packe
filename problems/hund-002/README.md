@@ -40,7 +40,7 @@ the spin correlation is local.
 | $10^{-6}$ | 0.4711 ± 0.1136 | 0.1058 ± 0.0369 | 0.14579 ± 0.00135 |
 | $10^{-8}$ | 0.0124 ± 0.0153 | 0.00207 ± 0.00240 | 0.14578 ± 0.00135 |
 
-On cooling, the entropy and Curie product pass near the spin-$1/2$
+On cooling, the entropy and Curie product pass near the spin-$`1/2`$
 values $\ln 2$ and $1/4$ before falling towards zero. The four series
 resolve this second drop, but not a precise second Kondo temperature.
 Positive Hund alignment persists as the residual moment is screened.

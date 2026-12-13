@@ -14,14 +14,14 @@ Take $D=1$ as the energy unit, $k_B=\hbar=g\mu_B=1$, and use a
 grand-canonical ensemble with zero chemical potential and field at
 $T/D=10^{-7}$. The spin-degenerate level is at zero energy:
 
-$$
+```math
 H=\sum_{k\sigma}\epsilon_k c^\dagger_{k\sigma}c_{k\sigma}
  +\sum_{k\sigma}(V_k c^\dagger_{k\sigma}d_\sigma+\mathrm{H.c.}),\qquad
 \pi\sum_k |V_k|^2\delta(\omega-\epsilon_k)=\Gamma\,\Theta(D-|\omega|).
-$$
+```
 
 Here $\sigma=\uparrow,\downarrow$ and $\Gamma/D=0.01$ **per spin**.
-For $\operatorname{Im}z>0$ the hybridization and Green function are
+For $\operatorname{Im}z\gt 0$ the hybridization and Green function are
 
 $$
 \Delta(z)=\frac{\Gamma}{\pi}\log\frac{z+D}{z-D},\qquad
@@ -60,22 +60,22 @@ $e^{i\omega t}$. We give the positive-frequency **commutator density**
 $B=-\operatorname{Im}C^R/\pi$, with no Bose factor. With
 $f(x)=1/(e^{x/T}+1)$, Wick contraction gives
 
-$$
+```math
 B(\omega)=\frac12\int dx\, A(x)A(x+\omega)[f(x)-f(x+\omega)].
-$$
+```
 
 Both spins contribute, each with coefficient $1/4$. For the continuum,
 particle-hole symmetry gives the numerically convenient expression
 
-$$
+```math
 \begin{aligned}
-B_c(\omega)={}&\int_0^{\omega/2} A_c(x)A_c(\omega-x)\,dx\\
-&+T\int_0^\infty \frac{A_c(Ty)[A_c(\omega+Ty)-A_c(\omega-Ty)]}{1+e^y}\,dy ,
+B_c(\omega)={}&\int_0^{\omega/2} A_c(x)A_c(\omega-x)\,dx
+\\ &+T\int_0^\infty \frac{A_c(Ty)[A_c(\omega+Ty)-A_c(\omega-Ty)]}{1+e^y}\,dy ,
 \end{aligned}
-$$
+```
 
 where $A_c$ vanishes outside the band. Cutting the second integral at
-$y=100$ omits at most $Te^{-100}/(\pi\Gamma)^2<4\times10^{-48}/D$.
+$y=100$ omits at most $Te^{-100}/(\pi\Gamma)^2\lt 4\times10^{-48}/D$.
 On the grid $\omega\le0.2D$, transitions between a pole and the band
 involve two energies of the same sign, both of magnitude at least $0.8D$;
 their total contribution is at most $Z_b e^{-0.8D/T}/(\pi\Gamma)$.
@@ -116,7 +116,7 @@ problem, with QR diagonalization for the degenerate free spectrum.
 There are three series of eight twists. On the primary mesh, an independent
 one-particle diagonalization of each actual Wilson chain gives energies
 $e_i$ and impurity weights $p_i$. For positive frequencies the spin lines
-at $e_j-e_i>0$ have areas $p_i p_j[f(e_i)-f(e_j)]/2$. Apply the same
+at $e_j-e_i\gt 0$ have areas $p_i p_j[f(e_i)-f(e_j)]/2$. Apply the same
 log-Gaussian kernel to these lines and to the one-particle spectrum; for
 the finite-resolution column use the Cauchy transform directly.
 

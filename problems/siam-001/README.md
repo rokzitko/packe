@@ -74,7 +74,7 @@ A_\sigma(\omega)=\sum_{a,b}w_{ab,\sigma}\delta(\omega-x_{ab}),\qquad
 G_\sigma(z)=\sum_{a,b}\frac{w_{ab,\sigma}}{z-x_{ab}}.
 $$
 
-The retarded convention is $A_\sigma=-\mathrm{Im}\,G_\sigma(\omega+i0^+)/\pi$.
+The retarded convention is $`A_\sigma=-\mathrm{Im}\,G_\sigma(\omega+i0^+)/\pi`$.
 The Matsubara arguments are $z=i\omega_n$ with
 $\omega_n=(2n+1)\pi/\beta$, $n=-50,\ldots,49$.
 
@@ -177,7 +177,7 @@ values and $10^{-13}$ for temperature and Matsubara grids.
 The [Pomerol archive](https://github.com/TRIQS/benchmarks/commit/3cff33c0f7cca63c576404982e7238e404cb2523)
 is a diagnostic for small-residue truncation. The
 [contemporaneous Pomerol implementation](https://github.com/pomerol-ed/pomerol/blob/fd312b2bc1918e0fd2f463315efe01a84a4a25ef/src/pomerol/GreensFunctionPart.cpp#L29-L69)
-retains individual terms with $w_{ab,\sigma}>10^{-8}$ before combining poles.
+retains individual terms with $w_{ab,\sigma}\gt 10^{-8}$ before combining poles.
 Applying this rule to the stored transitions leaves 47 per spin, removes
 $2.26\times10^{-8}$ and $2.76\times10^{-8}$ of the up and down weights,
 respectively, and reproduces the archive within $3.60\times10^{-16}$.

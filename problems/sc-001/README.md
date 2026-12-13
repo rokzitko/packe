@@ -45,7 +45,7 @@ $$
 Set $k_B=1$. The inverse temperature is in units of $E_\ast^{-1}$.
 The trace runs over all four dot states, with no restriction on fermion
 parity. The thermodynamics refer to $K$ alone, with the bulk leads removed.
-For $Z=\mathrm{Tr}\,e^{-\beta K}$ the stored quantities are $E=\langle K\rangle$,
+For $`Z=\mathrm{Tr}\,e^{-\beta K}`$ the stored quantities are $E=\langle K\rangle$,
 $F=-\ln Z/\beta$, $S=\beta(E-F)$ and $C=\beta^2(\langle K^2\rangle-E^2)$.
 
 ## Crossing and current
@@ -53,10 +53,10 @@ $F=-\ln Z/\beta$, $S=\beta(E-F)$ and $C=\beta^2(\langle K^2\rangle-E^2)$.
 Put $\xi=\epsilon_d+U/2$ and $R=\sqrt{\xi^2+|\eta|^2}$. In the even basis
 $(|0\rangle,P^\dagger|0\rangle)$ the matrix and its eigenvalues are
 
-$$
+```math
 K_{\mathrm{even}}=\begin{pmatrix}0&-\eta^*\\-\eta&2\xi\end{pmatrix},
 \qquad E_\pm=\xi\pm R.
-$$
+```
 
 Both members of the odd doublet have energy $E_D=\epsilon_d$. The signed
 splitting $g=E_D-E_-=R-U/2$ is positive on the singlet side. Here
@@ -75,7 +75,7 @@ I &= \frac{2e}{\hbar}\frac{\partial F}{\partial\phi}
 \end{aligned}
 $$
 
-Here $e>0$ is the elementary charge. With $I_\ast=eE_\ast/\hbar$ the
+Here $e\gt 0$ is the elementary charge. With $I_\ast=eE_\ast/\hbar$ the
 finite-temperature results are:
 
 | $\phi$ | $g/E_\ast$ | $\mathrm{Re}\langle P\rangle$ | $\mathrm{Im}\langle P\rangle$ | $I/I_\ast$ |
@@ -88,7 +88,7 @@ finite-temperature results are:
 | $5\pi/6$ | -0.157978805 | 0.003407174 | 0.003645534 | 0.004666284 |
 | $\pi$ | -0.189516506 | 0.001438775 | 0.000000000 | 0.000000000 |
 
-The current for $\pi/2<\phi<\pi$ comes from thermally occupied singlets.
+The current for $\pi/2\lt\phi\lt\pi$ comes from thermally occupied singlets.
 In this infinite-gap model the doublet alone carries no current. At zero
 temperature the one-sided limits at the crossing are $0.3072 I_\ast$ and
 zero. Taking $T\to0$ at the crossing gives the equal mixture of the three
@@ -100,15 +100,15 @@ For $\Psi=(d_\uparrow,d^\dagger_\downarrow)^T$ define
 $G_{ab}(\tau)=-\langle T_\tau\Psi_a(\tau)\Psi_b^\dagger(0)\rangle$.
 For $s,t=\pm1$ the transition energies and integrated spectral matrices are
 
-$$
+```math
 \begin{aligned}
-x_s &= E_s-E_D=U/2+sR,\qquad \omega_{st}=t x_s,\\
-W_{st} &= \frac{p_s+p_D}{2}
+x_s &= E_s-E_D=U/2+sR,\qquad \omega_{st}=t x_s,
+\\ W_{st} &= \frac{p_s+p_D}{2}
 \left[\mathbf{1}+\frac{st}{R}
-\begin{pmatrix}\xi&-\eta\\-\eta^*&-\xi\end{pmatrix}\right],\\
-G(z)&=\sum_{s,t}\frac{W_{st}}{z-\omega_{st}} .
+\begin{pmatrix}\xi&-\eta\\-\eta^*&-\xi\end{pmatrix}\right],
+\\ G(z)&=\sum_{s,t}\frac{W_{st}}{z-\omega_{st}} .
 \end{aligned}
-$$
+```
 
 The four contributions are stored separately without broadening or a
 weight cutoff. At $\phi=\pi/2$, $x_-=0$ and $x_+=1$ in the chosen units.

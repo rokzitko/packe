@@ -30,7 +30,7 @@ side. Its absolute value is the lowest excitation between these sectors.
 | 0.000836 | −0.513 | 0.270 | doublet |
 | 0.000850 | −5.094 | 0.272 | doublet |
 
-We bracket the transition by $0.000833<\Delta_c/D<0.000836$ on the
+We bracket the transition by $0.000833\lt\Delta_c/D\lt 0.000836$ on the
 tested grids. Each endpoint requires the same sign in all 24 calculations
 and a primary mean larger in magnitude than its estimated uncertainty.
 Individual twists have opposite ground states at the two interior points.

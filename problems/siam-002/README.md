@@ -22,10 +22,10 @@ $$
 Here $n_{d\sigma}=d^\dagger_\sigma d_\sigma$ and $\sigma=\uparrow,\downarrow$.
 The half-bandwidth $D=1$ sets the energy unit. The per-spin hybridization is
 
-$$
+```math
 \Gamma(\omega) = \pi\sum_k |V_k|^2\delta(\omega-\epsilon_k)
    = \Gamma\,\Theta(D-|\omega|),\qquad \Gamma/D=0.01 .
-$$
+```
 
 The band has hard edges. In particular, the real part of the retarded
 hybridization is $(\Gamma/\pi)\ln|(\omega+D)/(\omega-D)|$.

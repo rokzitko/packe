@@ -46,18 +46,18 @@ is conserved and its mean is zero. The thermodynamic limit precedes $T\to0$.
 Write $x=\omega/D$, $g=\Gamma_0/D$ and use a dimensionless complex argument
 $z$. The dimensionless hybridization and local Green function per spin are
 
-$$
+```math
 \begin{aligned}
 \delta(z)&=\frac{\Delta(Dz)}{D}
-=\frac{g}{\pi}\int_{-1}^1\frac{\sqrt{|t|}}{z-t}\,dt\\
-&=\frac{2g\sqrt z}{\pi}
-\left[\operatorname{atanh}(1/\sqrt z)-\arctan(1/\sqrt z)\right],\\
-F(z)&=z-\delta(z),\qquad D G_\sigma(Dz)=1/F(z).
+=\frac{g}{\pi}\int_{-1}^1\frac{\sqrt{|t|}}{z-t}\,dt
+\\ &=\frac{2g\sqrt z}{\pi}
+\left[\operatorname{atanh}(1/\sqrt z)-\arctan(1/\sqrt z)\right],
+\\ F(z)&=z-\delta(z),\qquad D G_\sigma(Dz)=1/F(z).
 \end{aligned}
-$$
+```
 
 Use the principal branches off the real axis. On the upper rim of the
-positive band, $0<x<1$, put $y=\sqrt{x}$. Then
+positive band, $0\lt x\lt 1$, put $y=\sqrt{x}$. Then
 
 $$
 F(x+i0)=gy[R(y)+i],\qquad
@@ -67,17 +67,17 @@ $$
 
 The in-band spectral density is
 
-$$
+```math
 D A_\sigma(Dx)=-D\,\mathrm{Im}\,G_\sigma^R(Dx)/\pi
 =\frac{1}{\pi gy[1+R(y)^2]} .
-$$
+```
 
 It is even in energy and diverges as
 $1/(2\pi g\sqrt{|x|})$ in these units. The singularity is integrable;
 there is no local delta function at zero.
 
 The hard edges give two additional poles at $\pm D x_b$, where
-$F(x_b)=0$ and $x_b>1$. Each pole carries local weight
+$F(x_b)=0$ and $x_b\gt 1$. Each pole carries local weight
 
 $$
 Z_b=\frac{1}{F'(x_b)}
@@ -98,14 +98,14 @@ per spin per unit $x$. The ratio of the two one-particle characteristic
 determinants is proportional to $F(z)$ by elimination of the band. Its
 logarithmic derivative is the difference of the resolvent traces. Hence
 
-$$
+```math
 \begin{aligned}
-\Delta\rho(x)&=-\frac{1}{\pi}\mathrm{Im}\,\partial_x\ln F(x+i0),\\
-N(x)&=\int_{-x}^{x}\Delta\rho(t)\,dt
+\Delta\rho(x)&=-\frac{1}{\pi}\mathrm{Im}\,\partial_x\ln F(x+i0),
+\\ N(x)&=\int_{-x}^{x}\Delta\rho(t)\,dt
 =1-\frac{2}{\pi}\arg F(x+i0)
 =\frac{2}{\pi}\arctan R(\sqrt{x}),\quad 0<x<1 .
 \end{aligned}
-$$
+```
 
 The phase lies between zero and $\pi$, and particle-hole symmetry fixes
 the negative-energy phase. The jump at zero gives $N(0^+)=1/2$.
@@ -139,10 +139,10 @@ $$
 Writing $t=T/D$, integration by parts gives either impurity contribution
 with $\phi=s$ for entropy and $\phi=c$ for $T\chi$:
 
-$$
+```math
 X_{\rm imp}(t)=-\int_0^{1/t}N(tu)\,\phi'(u)\,du
                 -\phi(1/t)+2\phi(x_b/t).
-$$
+```
 
 The last two terms integrate the piecewise constant count outside the band.
 As $t\to0$ the integral tends to $\phi(0)/2$. This gives the resonant-level
@@ -182,7 +182,7 @@ $\beta D=100$ fixes only the Matsubara grid $\omega_n=(2n+1)\pi/\beta$.
 The [calculation](../../packe/pseudogap.py) solves for the pole in
 $\ln[(\sqrt{x_b}+1)/(\sqrt{x_b}-1)]$ and integrates the thermal functions
 by tanh–sinh quadrature. Cutting the in-band integral at $u=220$ when
-$1/t>220$ discards at most $442e^{-220}<1.27\times10^{-93}$ in either
+$1/t\gt 220$ discards at most $442e^{-220}\lt 1.27\times10^{-93}$ in either
 observable. Substitution $x=y^2$ removes the local spectral singularity
 in the checks of the zeroth and second moments. Including the two poles,
 the moments in units of $D$ are $1$ and $4g/(3\pi)$.

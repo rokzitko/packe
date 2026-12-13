@@ -11,18 +11,18 @@ of the [residual entropy](../kondo-001/) of the same model.
 
 For two independent channels $a=1,2$ and $\sigma=\uparrow,\downarrow$,
 
-$$
+```math
 \begin{aligned}
 H&=\sum_{ak\sigma}\epsilon_k c^\dagger_{ak\sigma}c_{ak\sigma}+H_K,\qquad
-H_K=J\sum_a \mathbf S\cdot\mathbf s_a,\\
-\mathbf s_a&=\frac12\sum_{\sigma\sigma'} f^\dagger_{a\sigma}
+H_K=J\sum_a \mathbf S\cdot\mathbf s_a,
+\\ \mathbf s_a&=\frac12\sum_{\sigma\sigma'} f^\dagger_{a\sigma}
 \boldsymbol{\sigma}_{\sigma\sigma'} f_{a\sigma'},\qquad
 f_{a\sigma}=\sum_k u_k c_{ak\sigma}.
 \end{aligned}
-$$
+```
 
 $\mathbf S^2=3/4$, $\boldsymbol{\sigma}$ are the Pauli matrices, and
-$\sum_k |u_k|^2\delta(\epsilon-\epsilon_k)=\rho\,\Theta(D-|\epsilon|)$
+$`\sum_k |u_k|^2\delta(\epsilon-\epsilon_k)=\rho\,\Theta(D-|\epsilon|)`$
 with $\rho=1/(2D)$ **per spin and channel**. The local orbital $f$ is
 normalized. Use $D=1$, $J/D=0.4$, hence $\rho J=0.2$, and $k_B=\hbar=1$.
 The ensemble is grand canonical at zero chemical potential and field.
@@ -38,15 +38,15 @@ F^\dagger=[H_K,f^\dagger_\uparrow]
 $$
 
 Use the retarded anticommutator Green function
-$G_O^R(t)=-i\Theta(t)\langle\{O(t),O^\dagger(0)\}\rangle$ with transform
+$`G_O^R(t)=-i\Theta(t)\langle\{O(t),O^\dagger(0)\}\rangle`$ with transform
 $e^{i\omega t}$ and $A_O=-\operatorname{Im}G_O^R/\pi$.
 The static spin term vanishes at zero field, so the equation of motion gives
 $\mathcal T^R=G_F^R$. The two dimensionless observables are
 
-$$
+```math
 X(\omega,T)=A_f(\omega,T)/\rho,\qquad
 Y(\omega,T)=\pi^2\rho A_F(\omega,T)=-\pi\rho\,\operatorname{Im}\mathcal T^R(\omega,T).
-$$
+```
 
 In particular, $A_F$ has units of energy. The native `T_imp` operator
 already includes $J/2$. Multiplying its spectrum by an additional exchange
@@ -56,10 +56,10 @@ The real-axis spectra use $T/D=10^{-7}$ and 21 positive frequencies.
 Separately, at $T_j/D=10^{-j/2}$, $j=1,\ldots,18$, we give the
 **thermal averages**
 
-$$
+```math
 \overline Q(T)=\int_{-\infty}^{\infty}
 \frac{Q(\omega,T)}{4T\cosh^2(\omega/2T)}\,d\omega,\qquad Q=X,Y.
-$$
+```
 
 These are evaluated directly at each temperature without broadening.
 They are neither samples of the spectrum at $\omega=T$ nor integrals
@@ -72,7 +72,7 @@ By particle-hole symmetry $\mathcal T^R$ is purely imaginary there.
 From $G_f^R=g+g^2\mathcal T^R$ and
 $\mathcal S^{(1)}=1-2\pi i\rho\mathcal T^R$, it follows that
 $X+Y=1$ and $\mathcal S^{(1)}=1-2Y$ in this limit.
-For spin $S$ and $k$ equivalent channels with $0<2S<k$,
+For spin $S$ and $k$ equivalent channels with $0\lt 2S\lt k$,
 [boundary conformal field theory](https://arxiv.org/abs/cond-mat/9512099)
 gives
 
@@ -121,7 +121,7 @@ $$
 This tests the approach to the fixed point without setting the intercept
 to $1/2$. The [tests](../../tests/test_spectra.py) also check the
 high-temperature exchange-vertex normalization on the isolated seed:
-$4T\int A_F(-f')\,d\omega\to3J^2/16$.
+$`4T\int A_F(-f')\,d\omega\to3J^2/16`$.
 
 The **frequency dependence** is less well resolved:
 
@@ -136,7 +136,7 @@ The **frequency dependence** is less well resolved:
 
 The small overshoot of $Y$ above $1/2$ at some frequencies is within
 the estimated uncertainty. The largest single-twist defect in the
-patched sum rule $\int A_f\,d\omega=1$ is 3.50% on the primary mesh
+patched sum rule $`\int A_f\,d\omega=1`$ is 3.50% on the primary mesh
 and 6.91% on the finer mesh with the lower energy cutoff. The spectra
 are useful for the crossover scale; the thermal data provide a more
 stringent normalization test.

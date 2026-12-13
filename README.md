@@ -46,7 +46,7 @@ Choose a new directory for each build.
 |---|---:|---|---|
 | [siam-001](problems/siam-001/) | 1 | Anderson impurity in a local field, two discrete bath levels | Full diagonalization, checked with NRG Ljubljana and TRIQS archives |
 | [siam-002](problems/siam-002/) | 1 | Symmetric Anderson impurity, flat band of finite width | NRG Ljubljana impurity thermodynamics with a convergence study |
-| [kondo-001](problems/kondo-001/) | 1 | Spin-$1/2$ Kondo impurity, two identical flat bands | NRG Ljubljana thermodynamics and a boundary-CFT entropy check |
+| [kondo-001](problems/kondo-001/) | 1 | Spin-$`1/2`$ Kondo impurity, two identical flat bands | NRG Ljubljana thermodynamics and a boundary-CFT entropy check |
 | [sc-001](problems/sc-001/) | 1 | Anderson impurity between two superconductors, infinite-gap limit | Analytic Josephson current and Nambu spectra, checked by ED and NRG Ljubljana |
 | [hund-001](problems/hund-001/) | 1 | Two-orbital Kanamori impurity, two shared bath levels | Spin multiplets and orbital Green functions, checked with NRG Ljubljana and TRIQS archives |
 | [holstein-001](problems/holstein-001/) | 1 | Anderson–Holstein atom, one vibrational mode | Thermal sidebands and connected displacement response, checked by ED and NRG Ljubljana |
@@ -147,8 +147,8 @@ For `quench-001` it checks the forward and reverse work distributions and
 compares both time traces with direct propagation in the full Fock space.
 For `ssh-001` it solves the semi-infinite chain at both terminations and
 compares the results with diagonalization of 97- and 98-site baths.
-For `soc-001` it evaluates 25 datasets at two precisions in the spin-$x$
-basis and independently checks them in the original spin-$z$ basis.
+For `soc-001` it evaluates 25 datasets at two precisions in the spin-$`x`$
+basis and independently checks them in the original spin-$`z`$ basis.
 For `rlm-001` it evaluates the finite-band resolvent and spin bubble at
 two precisions, then checks them by independent quadrature. For `siam-003`
 and `kondo-002` it reconstructs the Wilson chains and repeats the spectral

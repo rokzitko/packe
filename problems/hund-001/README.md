@@ -24,14 +24,14 @@ $$
 
 The grand-canonical generator is $K=K_d+K_{\mathrm{int}}+K_b+K_{\mathrm{hyb}}$ with
 
-$$
+```math
 \begin{aligned}
-K_d &= \epsilon_0 n_0+\epsilon_1 n_1-tB,\\
-K_{\mathrm{int}} &= U(D_0+D_1)+(U-5J/2)n_0n_1-2J\,\mathbf S_0\cdot\mathbf S_1+JQ,\\
-K_b &= \sum_{j\sigma} E_j b^\dagger_{j\sigma}b_{j\sigma},\\
-K_{\mathrm{hyb}} &= \sum_{mj\sigma} V_j(d^\dagger_{m\sigma}b_{j\sigma}+\mathrm{H.c.}).
+K_d &= \epsilon_0 n_0+\epsilon_1 n_1-tB,
+\\ K_{\mathrm{int}} &= U(D_0+D_1)+(U-5J/2)n_0n_1-2J\,\mathbf S_0\cdot\mathbf S_1+JQ,
+\\ K_b &= \sum_{j\sigma} E_j b^\dagger_{j\sigma}b_{j\sigma},
+\\ K_{\mathrm{hyb}} &= \sum_{mj\sigma} V_j(d^\dagger_{m\sigma}b_{j\sigma}+\mathrm{H.c.}).
 \end{aligned}
-$$
+```
 
 The interorbital density couplings are $U-3J$ for parallel spins and $U-2J$
 for antiparallel spins. The coefficient of $S_0^+S_1^-+\mathrm{H.c.}$ is
@@ -57,7 +57,7 @@ $$
 $$
 
 The sign of the hopping $-t$ is specified relative to these real, positive
-couplings. The two levels form the entire bath. With $Z=\mathrm{Tr}\,e^{-\beta K}$,
+couplings. The two levels form the entire bath. With $`Z=\mathrm{Tr}\,e^{-\beta K}`$,
 the trace runs over all 256 states of the four orbitals. The stored quantities
 $E=\langle K\rangle$, $F=-\ln Z/\beta$, $S=\beta(E-F)$ and
 $C=\beta^2(\langle K^2\rangle-E^2)$ include the bath.
@@ -65,7 +65,7 @@ $C=\beta^2(\langle K^2\rangle-E^2)$ include the bath.
 ## Selected values
 
 The ground state is a four-electron singlet. The first excitation is a
-three-electron doublet at $0.0548849881184\,E_\ast$ above it. At the specified
+three-electron doublet at $`0.0548849881184\,E_\ast`$ above it. At the specified
 temperature the two impurity spins are negatively correlated despite the
 ferromagnetic Hund exchange.
 
@@ -157,12 +157,12 @@ The solver checks the zeroth and first matrix moments before rounding.
 For these parameters $U=5J$, so the interaction contribution to the first
 moment is proportional to the identity:
 
-$$
+```math
 \sum_{ab}W^{ab}=\mathbf 1,\qquad
 \sum_{ab}x_{ab}W^{ab}=
 \begin{pmatrix}\epsilon_0&-t\\-t&\epsilon_1\end{pmatrix}
 +\frac{U}{2}\langle n_0+n_1\rangle\mathbf 1.
-$$
+```
 
 The [tests](../../tests/test_hund.py) also check the Fermi-weighted sums.
 With $f(x)=1/(e^{\beta x}+1)$, $\sum_{ab}f(x_{ab})W^{ab}$ has diagonal entries
@@ -192,13 +192,13 @@ The two chain energies are $-0.065$ and the hopping is $0.335$. The centered
 chain terms $\zeta_j(n_{f_j}-1)$ require adding $E_0+E_1=-0.13$ to the reported
 energies, $E$ and $F$. The `QSZ` seed contains both interacting orbitals and
 $f_0$. One iteration adds $f_1$ and retains all 256 states. The maximum
-level discrepancy was $1.33\times10^{-14}\,E_\ast$. The full-density-matrix
+level discrepancy was $`1.33\times10^{-14}\,E_\ast`$. The full-density-matrix
 check includes every local observable and all four thermodynamic quantities.
 
 **TRIQS archives.** AtomDiag and PyED must match the uncut reference.
 The [Pomerol data](https://github.com/TRIQS/benchmarks/commit/3cff33c0f7cca63c576404982e7238e404cb2523)
 are a separate diagnostic. The [historical implementation](https://github.com/pomerol-ed/pomerol/blob/fd312b2bc1918e0fd2f463315efe01a84a4a25ef/src/pomerol/GreensFunctionPart.cpp#L29-L69)
-retains $\lvert W^{ab}_{mn}\rvert>10^{-8}$ **per element**, before combining
+retains $`\lvert W^{ab}_{mn}\rvert\gt 10^{-8}`$ **per element**, before combining
 equal poles. This leaves 596, 598, 598 and 599 terms in elements 00, 01, 10
 and 11, respectively, for each spin. It removes $1.14\times10^{-6}$ and
 $1.08\times10^{-6}$ of the two diagonal weights and reproduces the archive

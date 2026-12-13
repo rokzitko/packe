@@ -48,13 +48,13 @@ number observables below.
 
 For $O=n_\uparrow,n_\downarrow,n_\uparrow n_\downarrow$ use
 
-$$
+```math
 \langle O(t)\rangle=\mathrm{Tr}\!\left[\rho_i e^{iK_f t} O e^{-iK_f t}\right].
-$$
+```
 
 Let $a$ label initial eigenstates, $b,c$ final eigenstates, and
 $S_{ba}=\langle b_f|a_i\rangle$. Put $p_a=e^{-\beta E_a^i}/Z_i$. In the
-final basis the initial density matrix is $R=S\,\mathrm{diag}(p_a)S^\dagger$.
+final basis the initial density matrix is $`R=S\,\mathrm{diag}(p_a)S^\dagger`$.
 All matrices can be chosen real. Within each conserved sector the final
 energies are nondegenerate, so
 
@@ -85,28 +85,28 @@ Measure the energy of the **entire** system immediately before and after the
 quench. Positive work means energy supplied to the system. The distribution
 and its Fourier transform are
 
-$$
+```math
 \begin{aligned}
-P(W)&=\sum_{a,b}p_a |S_{ba}|^2\,\delta(W-E_b^f+E_a^i),\\
-G(t)&=\mathrm{Tr}\!\left[\rho_i e^{iK_i t}e^{-iK_f t}\right]
+P(W)&=\sum_{a,b}p_a |S_{ba}|^2\,\delta(W-E_b^f+E_a^i),
+\\ G(t)&=\mathrm{Tr}\!\left[\rho_i e^{iK_i t}e^{-iK_f t}\right]
      =\int dW\,P(W)e^{-iWt},\qquad L(t)=|G(t)|^2 .
 \end{aligned}
-$$
+```
 
 The thermal trace precedes the modulus squared. At $tE_\ast/\hbar=1$,
 $G_{\rm F}=-0.657287405467+0.582007153920i$ and
 $G_{\rm R}=-0.648911381894-0.624746100504i$. A constant added to $K_f$
 shifts the work and changes the phase of $G$ while leaving the echo invariant.
 
-Although $K_f-K_i=\delta\epsilon\,n_d$, the two energy measurements
+Although $`K_f-K_i=\delta\epsilon\,n_d`$, the two energy measurements
 do not measure the initial dot charge: $[K_i,n_d]\ne0$. The first two
 work moments do reduce to charge moments because $[\rho_i,K_i]=0$:
 
-$$
+```math
 \langle W\rangle=\delta\epsilon\,\langle n_d\rangle_i,\qquad
 \langle W^2\rangle=(\delta\epsilon)^2
  \left[\langle n_d\rangle_i+2\langle n_\uparrow n_\downarrow\rangle_i\right].
-$$
+```
 
 In particular, raising the gate can give **negative** work. The forward
 support extends from $-19.405240604816$ to $27.408111093572$ in units of
@@ -164,7 +164,7 @@ contains zero and $tE_\ast/\hbar=10^{j/40}$ for $j=-80,\ldots,40$.
 Energies are in $E_\ast$, the variance in $E_\ast^2$. The
 [star-basis ED](../../packe/quench.py) uses the [same bit order](../siam-001/#spectral-representation)
 as `siam-001`. In each sector, the cosine terms follow increasing $b$,
-then increasing $c<b$, retaining repeated frequencies. The 16 sectors
+then increasing $c\lt b$, retaining repeated frequencies. The 16 sectors
 have dimensions $d_s=\binom{3}{N_\uparrow}\binom{3}{N_\downarrow}$,
 so $\sum_s d_s(d_s-1)/2=168$ and $\sum_s d_s^2=400$. Two work transitions,
 in sectors $(3,0)$ and $(0,3)$, have exactly the same work

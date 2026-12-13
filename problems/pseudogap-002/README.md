@@ -22,7 +22,7 @@ physical finite-temperature crossover.
 ## Flow reversal
 
 Bracketing the sign change of $T\chi_{\rm imp}$ on cooling gives
-$0.0288<\Gamma_0/D<0.0290$ in **both finite-temperature windows**.
+$0.0288\lt\Gamma_0/D\lt 0.0290$ in **both finite-temperature windows**.
 The primary values and absolute sensitivities are:
 
 | $\Gamma_0/D$ | $T/D=10^{-6}$ | $10^{-8}$ | $10^{-10}$ |

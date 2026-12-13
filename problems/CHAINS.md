@@ -16,8 +16,9 @@ opposite shell parity for $z$ and $z+1/2$. Default settings:
 | fewer | $10^{1/3}$ | 700 | 1.6 |
 | window | $10^{1/3}$ | 1000 | 2.0 |
 
-`native/<series>/<twist>/td` contains $T/D,S,\langle S_z^2\rangle,
-\langle S_z\rangle$ for the **whole** shell, starting with the impurity
+`native/<series>/<twist>/td` contains
+$T/D,S,\langle S_z^2\rangle,\langle S_z\rangle$ for the **whole** shell,
+starting with the impurity
 and one bath orbital per channel. `xi` contains the bath hoppings, including
 the unused last coefficient. We reconstruct them from the bath and check
 the first shell by direct diagonalization. For each selected shell, we

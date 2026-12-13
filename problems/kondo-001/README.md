@@ -13,12 +13,12 @@ susceptibility. This entry follows the crossover at finite bandwidth.
 Use $k_B=\hbar=g\mu_B=1$, chemical potential zero and zero magnetic field.
 For channels $a=1,2$ and spin projections $\sigma=\uparrow,\downarrow$,
 
-$$
+```math
 H=\sum_{ak\sigma}\epsilon_k c^\dagger_{ak\sigma}c_{ak\sigma}
   +J\,\mathbf S\cdot(\mathbf s_1+\mathbf s_2),\qquad
 \mathbf s_a=\frac12\sum_{\sigma\sigma'} f^\dagger_{a\sigma}
   \boldsymbol{\sigma}_{\sigma\sigma'} f_{a\sigma'} .
-$$
+```
 
 Here $\mathbf S^2=3/4$, $\boldsymbol{\sigma}$ denotes the Pauli matrices
 and $f_{a\sigma}=\sum_k u_k c_{ak\sigma}$ is a normalized local orbital.
@@ -71,14 +71,14 @@ The estimated relative uncertainty in $T\chi_{\mathrm{imp}}$ reaches 24%
 at the lowest grid point, so these increments do not determine a precise
 logarithmic coefficient.
 
-For $K$ equivalent channels and impurity spin $S$ with $0<2S<K$,
+For $K$ equivalent channels and impurity spin $S$ with $0\lt 2S\lt K$,
 [Affleck and Ludwig](https://doi.org/10.1103/PhysRevLett.67.161) give the
 boundary entropy
 
-$$
+```math
 S_{\mathrm{imp}}(0)=\ln\frac{\sin[(2S+1)\pi/(K+2)]}{\sin[\pi/(K+2)]}
               =\tfrac12\ln 2\quad(K=2,\;S=1/2).
-$$
+```
 
 The two colder NRG points test this prediction independently of the
 finite-temperature reference grid:

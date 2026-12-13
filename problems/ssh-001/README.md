@@ -42,7 +42,7 @@ Both bands have dispersion $\pm\sqrt{a^2+b^2-2ab\cos k}$, where $k$ is
 measured from the gap minimum. They occupy $[-1,-g]$ and $[g,1]$ with
 $g=|a-b|=1/2$. For the host, a zero-energy solution on odd sites has
 $\psi_{2j+1}=(-a/b)^j\psi_1$ and $\psi_{2j}=0$. It is normalizable
-only for $a<b$; then the weight on site 1 is $Z_{\rm end}=1-a^2/b^2=8/9$.
+only for $a\lt b$; then the weight on site 1 is $Z_{\rm end}=1-a^2/b^2=8/9$.
 See [Asbóth, Oroszlány and Pályi, Chap. 1](https://arxiv.org/abs/1509.02295)
 for the boundary-state construction.
 
@@ -64,8 +64,8 @@ $$
 Choose $R(z)\sim z^2$ at infinity. It is negative on the imaginary axis
 and in the gap. On the upper rim of the positive band it equals
 $i\sqrt{(1-x^2)(x^2-g^2)}$. The continuous hybridization and local spectrum
-are $\Gamma(x)=-\mathrm{Im}\,\Delta(x+i0)$ and
-$A(x)=-\mathrm{Im}\,G(x+i0)/\pi$, both even. For the weak-first host,
+are $`\Gamma(x)=-\mathrm{Im}\,\Delta(x+i0)`$ and
+$`A(x)=-\mathrm{Im}\,G(x+i0)/\pi`$, both even. For the weak-first host,
 the **full** hybridization also contains $\pi V^2 Z_{\rm end}\delta(x)$.
 Omitting that term would change the low-energy physics.
 
@@ -112,8 +112,8 @@ probability on any one site.
 
 For one spin, let $N(x)$ count the excess number of states in $[-x,x]$.
 The ratio of full and host one-particle characteristic determinants is
-$F(z)$, so the excess density is $-\mathrm{Im}\,\partial_x\ln F(x+i0)/\pi$.
-Particle-hole symmetry gives $N(x)=1-2\arg F(x+i0)/\pi$ for $x>0$.
+$F(z)$, so the excess density is $`-\mathrm{Im}\,\partial_x\ln F(x+i0)/\pi`$.
+Particle-hole symmetry gives $N(x)=1-2\arg F(x+i0)/\pi$ for $x\gt 0$.
 In the weak-first gap it is $-1$ below $E_b$ and $+1$ above it.
 In the strong-first gap it is $+1$ throughout.
 
@@ -127,13 +127,13 @@ $$
 
 Integrating the count by parts gives either observable with $\phi=s$ or $c$:
 
-$$
+```math
 X_{\rm imp}=\begin{cases}
-2\phi(E_b)-\phi(0),&\text{weak first},\\
-\phi(0),&\text{strong first}
+2\phi(E_b)-\phi(0),&\text{weak first},
+\\ \phi(0),&\text{strong first}
 \end{cases}
 \quad+\int_g^1 [1-N(x)]\phi'(x)\,dx .
-$$
+```
 
 The table gives selected temperatures. For the weak-first bath the uniform
 spin contribution has already changed sign at $T/D=0.125$, while the
@@ -154,10 +154,10 @@ impurity entropy is still positive.
 
 For a field coupling to $S_d^z=(n_{d\uparrow}-n_{d\downarrow})/2$, define
 
-$$
+```math
 \chi_{\rm loc}(i\nu_m)=\int_0^\beta d\tau\,e^{i\nu_m\tau}
  \langle S_d^z(\tau)S_d^z(0)\rangle,\qquad \nu_m=2\pi m/\beta .
-$$
+```
 
 The thermodynamic column uses $T\chi_{\rm loc}(0)$ at each temperature.
 There is no host subtraction for this local probe. The equal-time moment
@@ -165,12 +165,12 @@ $\langle(S_d^z)^2\rangle=1/8$ is temperature independent, but $S_d^z$ is
 not conserved.
 
 Write the local spectral measure per spin as
-$d\mu(x)=A(x)\,dx+\sum_p Z_p\delta(x-E_p)\,dx$. Wick contraction gives
+$`d\mu(x)=A(x)\,dx+\sum_p Z_p\delta(x-E_p)\,dx`$. Wick contraction gives
 
-$$
+```math
 \chi_{\rm loc}(i\nu_m)=\frac12\iint d\mu(x)d\mu(y)
 \frac{[f(x)-f(y)]\,(y-x)}{(y-x)^2+\nu_m^2}.
-$$
+```
 
 At $m=0$ the equal-energy quotient is $-f'(x)$. Discrete poles thus
 give an extra **static** contribution
@@ -182,10 +182,10 @@ $$
 
 It is absent at every nonzero frequency. The other terms reduce by symmetry to
 
-$$
+```math
 \chi_{\rm loc}(i\nu_m)-\delta_{m0}\chi_{\rm el}
  =\int_{0^+}^\infty d\mu(x)\,\tanh(\beta x/2)\,\mathrm{Re}\,G(x+i\nu_m).
-$$
+```
 
 At zero frequency use the principal value on the band and remove the
 self-pole $Z_b/(z-E_b)$ before evaluating the real part at $E_b$.
@@ -259,7 +259,7 @@ with the physical alternating hoppings. The host and full runs use
 identical bath lengths $L$ and temperatures. There is no logarithmic
 discretization of the bath and no state truncation. With `QS` symmetry,
 `calc0=true`, $\Lambda=2$ and $z=1$, choose
-$\bar\beta=\beta D\,2^{1-L/2}/(2\ln2)$ so the last shell has $T/D=0.05$.
+$`\bar\beta=\beta D\,2^{1-L/2}/(2\ln2)`$ so the last shell has $T/D=0.05$.
 
 The verifier checks all 36 shell traces against one-particle diagonalization
 and all 18 local `CHIT` values against the static Kubo sum. An odd site

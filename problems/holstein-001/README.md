@@ -26,7 +26,7 @@ $$
 (\epsilon_d,U,\omega_0,g)/E_\ast=(-0.33,0.6,0.25,0.3),\qquad \beta E_\ast=12.
 $$
 
-With $\alpha=g/\omega_0=1.2$ and $E_p=g^2/\omega_0=0.36\,E_\ast$, completing
+With $\alpha=g/\omega_0=1.2$ and $`E_p=g^2/\omega_0=0.36\,E_\ast`$, completing
 the square gives
 
 $$
@@ -34,7 +34,7 @@ K=\omega_0(b^\dagger+\alpha q)(b+\alpha q)
   -E_p+(\epsilon_d+E_p)n_d+(U-2E_p)n_\uparrow n_\downarrow .
 $$
 
-Thus $U_{\mathrm{eff}}=-0.12\,E_\ast$ despite the bare repulsion.
+Thus $`U_{\mathrm{eff}}=-0.12\,E_\ast`$ despite the bare repulsion.
 For dot state $a$ the levels are $e_a+j\omega_0$, $j=0,1,\ldots$.
 The trace includes all four charge and spin states. Each probability $p_a$
 includes the entire oscillator ladder for **one** dot state:
@@ -78,11 +78,11 @@ For electron addition, let $\ell$ be the final minus initial oscillator
 quantum number in the displaced bases. The thermally averaged squared overlap
 is the [oscillator factor of Maier, Schmidt and Komnik, Eq. (19)](https://doi.org/10.1103/PhysRevB.83.085401):
 
-$$
+```math
 C_\ell=e^{-\mu+\ell\beta\omega_0/2}
 I_{\lvert\ell\rvert}\!\left(2\alpha^2\sqrt{N_B(1+N_B)}\right),\qquad
 \mu=\alpha^2(1+2N_B).
-$$
+```
 
 Here $I_k$ is the modified Bessel function of the first kind.
 Detailed balance gives $C_{-\ell}=e^{-\ell\beta\omega_0}C_\ell$.
@@ -99,7 +99,7 @@ G_\sigma(z)&=\sum_{r=0}^1\sum_{\ell=-\infty}^{\infty}
 \end{aligned}
 $$
 
-The two central poles are at $0.03\,E_\ast$ and $-0.09\,E_\ast$.
+The two central poles are at $`0.03\,E_\ast`$ and $`-0.09\,E_\ast`$.
 The weights are integrated areas of delta functions, with no broadening.
 
 | $\ell$ | $C_\ell$ | $W_{0\ell}$ | $W_{1\ell}$ |
@@ -119,14 +119,14 @@ Use the positive imaginary-time correlation of $\delta X=X-\langle X\rangle$.
 In the displaced basis $X$ is the sum of a free oscillator coordinate and
 the conserved operator $-2\alpha q$. For $\nu_m=2\pi m/\beta$ this gives
 
-$$
+```math
 \begin{aligned}
 \chi_X(i\nu_m)
-&=\int_0^\beta d\tau\,e^{i\nu_m\tau}\langle T_\tau\delta X(\tau)\delta X(0)\rangle\\
-&=\frac{2\omega_0}{\nu_m^2+\omega_0^2}
+&=\int_0^\beta d\tau\,e^{i\nu_m\tau}\langle T_\tau\delta X(\tau)\delta X(0)\rangle
+\\ &=\frac{2\omega_0}{\nu_m^2+\omega_0^2}
  +4\beta\alpha^2\left(\langle q^2\rangle-\langle q\rangle^2\right)\delta_{m0}.
 \end{aligned}
-$$
+```
 
 The oscillator contributes $8/E_\ast$ at zero frequency. The charge variance
 adds $43.564345487665/E_\ast$ even after subtracting the disconnected part.
@@ -170,8 +170,8 @@ $$
 \le B_L=\frac{e^{-\mu}\mu^{L+1}}{(L+1)!}\frac{1}{1-\mu/(L+2)}.
 $$
 
-Here $B_{40}<1.172\times10^{-42}$. The error in $G_\sigma(i\omega_n)$ is at
-most $B_{40}/\lvert\omega_n\rvert<4.48\times10^{-42}/E_\ast$. The retained
+Here $B_{40}\lt 1.172\times10^{-42}$. The error in $G_\sigma(i\omega_n)$ is at
+most $B_{40}/\lvert\omega_n\rvert\lt 4.48\times10^{-42}/E_\ast$. The retained
 weights are not renormalized.
 
 All 24 datasets agree at 40 and 80 decimal digits to within

@@ -27,7 +27,7 @@ for additional independent checks and `verify --nrg` for new native runs.
 | `precision` | Analytic, quadrature or full diagonalization. The estimate concerns numerical precision at the stated parameters; consult the entry for truncation and independent checks. |
 | `limit` | Analytical limiting value, e.g. a boundary condition or a Bethe-ansatz series. A missing uncertainty denotes an identity, not a measurement with zero error. |
 | `estimate` | The measured absolute sensitivity $u$ is below $0.1\lvert Q\rvert$. Consult the value of $u$ before choosing a tolerance. |
-| `coarse` | $0.1\lvert Q\rvert\le u<\lvert Q\rvert$. Useful for scales or signs when supported by the individual series. |
+| `coarse` | $0.1\lvert Q\rvert\le u\lt\lvert Q\rvert$. Useful for scales or signs when supported by the individual series. |
 | `unresolved` | $\lvert Q\rvert\le u$. Do not infer a sign, finite residual or relative accuracy. |
 
 The ten-percent division is a **display convention**, not an accuracy

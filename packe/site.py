@@ -60,6 +60,9 @@ def groups_for(observables):
 
 def markdown(path, math_option):
     source = path.read_text(encoding="utf-8")
+    # Normalize GitHub's protected math delimiters for Pandoc and the formula count below.
+    source = re.sub(r"\$`([^`\n]+)`\$", r"$\1$", source)
+    source = re.sub(r"^```math\n(.*?)\n```$", r"$$\n\1\n$$", source, flags=re.MULTILINE | re.DOTALL)
     # Pandoc's MathML writer needs the argument form of the TeX font switch.
     source = re.sub(r"\\rm ([a-zA-Z]+)", r"\\mathrm{\1}", source)
     result = subprocess.run(

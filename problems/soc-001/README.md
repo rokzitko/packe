@@ -18,17 +18,17 @@ $\psi_m=(d_{m\uparrow},d_{m\downarrow})^T$ be the spinor at site $m=0,1$,
 $n_{m\sigma}=d^\dagger_{m\sigma}d_{m\sigma}$, $n_m=\sum_\sigma n_{m\sigma}$
 and $N^d_\sigma=\sum_m n_{m\sigma}$. The grand-canonical generator is
 
-$$
+```math
 \begin{aligned}
 K &= d^\dagger h_d d + H_{\mathrm{int}} + b^\dagger h_b b
-    + V(d^\dagger b + b^\dagger d),\\
-d^\dagger h_d d &= \sum_m(\epsilon_m-\mu)n_m + L + L^\dagger,\\
-L &= \psi_0^\dagger[-t\,\mathbf 1_2-i\alpha(\mathbf 1_2+\sigma_x)]\psi_1,\\
-h_b &= \mathbf 1_2\otimes\begin{pmatrix}E_0&-t_b\\-t_b&E_1\end{pmatrix},\\
-H_{\mathrm{int}} &= U N^d_\uparrow N^d_\downarrow
+    + V(d^\dagger b + b^\dagger d),
+\\ d^\dagger h_d d &= \sum_m(\epsilon_m-\mu)n_m + L + L^\dagger,
+\\ L &= \psi_0^\dagger[-t\,\mathbf 1_2-i\alpha(\mathbf 1_2+\sigma_x)]\psi_1,
+\\ h_b &= \mathbf 1_2\otimes\begin{pmatrix}E_0&-t_b\\-t_b&E_1\end{pmatrix},
+\\ H_{\mathrm{int}} &= U N^d_\uparrow N^d_\downarrow
     + U_\parallel\sum_\sigma n_{0\sigma}n_{1\sigma}.
 \end{aligned}
-$$
+```
 
 Here $\sigma_x$ is a Pauli matrix. The parameter `a` in TRIQS is $i\alpha$.
 Subtract $\mu$ only from the impurity energies. Each impurity couples to
@@ -44,7 +44,7 @@ those on different sites; the two parallel-spin pairs cost $U_\parallel$ each.
 | $\beta E_\ast$ | $5$ |
 
 Set $k_B=\hbar=1$ and the vacuum energy to zero. The trace in
-$Z=\mathrm{Tr}\,e^{-\beta K}$ includes all 256 states. The thermodynamics
+$`Z=\mathrm{Tr}\,e^{-\beta K}`$ includes all 256 states. The thermodynamics
 $E=\langle K\rangle$, $F=-\ln Z/\beta$, $S=\beta(E-F)$ and
 $C=\beta^2(\langle K^2\rangle-E^2)$ include the bath.
 
@@ -63,7 +63,7 @@ $$
 ## Selected values
 
 The ground state has four electrons and is even under spin interchange.
-The lowest excitation has three electrons and lies $0.1008321843270\,E_\ast$
+The lowest excitation has three electrons and lies $`0.1008321843270\,E_\ast`$
 above the ground state. The negative current flows from site 1 to site 0
 on the impurity bond and returns through the bath.
 
@@ -93,7 +93,7 @@ At the first positive fermionic frequency, $z=i\pi/\beta$:
 ## Spectral representation
 
 The [reference calculation](../../packe/soc.py) rotates both impurity and bath to
-the spin-$x$ basis, $d_{m,\pm}=(d_{m\uparrow}\pm d_{m\downarrow})/\sqrt{2}$,
+the spin-$`x`$ basis, $d_{m,\pm}=(d_{m\uparrow}\pm d_{m\downarrow})/\sqrt{2}$,
 and likewise for $b$. The hopping amplitudes in $L$ become $-t-2i\alpha$
 and $-t$. With $N_d=N^d_\uparrow+N^d_\downarrow$ and
 $X=N^d_\uparrow-N^d_\downarrow$,
@@ -112,12 +112,12 @@ The largest block has dimension 38.
 For eigenstates $a,b$ with $N_b=N_a+1$, write $p_a=e^{-\beta e_a}/Z$,
 $x_{ab}=e_b-e_a$ and $s=P_aP_b=\pm1$. Only channel $s$ contributes.
 The two-component vector $v_m^{ab}=\langle a|d_{m,s}|b\rangle$ determines
-both the stored orbital residue $W^{ab}$ and the full spin-$z$ residue $R^{ab}$:
+both the stored orbital residue $W^{ab}$ and the full spin-$`z`$ residue $R^{ab}$:
 
-$$
+```math
 W^{ab}=(p_a+p_b)v^{ab}(v^{ab})^\dagger,\qquad
 R^{ab}=\frac12\begin{pmatrix}W^{ab}&sW^{ab}\\sW^{ab}&W^{ab}\end{pmatrix}.
-$$
+```
 
 All 11,440 pairs are retained, 5,720 in each channel. Each residue is
 Hermitian, positive semidefinite and of rank one. The smallest diagonal
@@ -130,7 +130,7 @@ share a common phase. The same argument holds for holes. The solver checks
 the vanishing imaginary parts before setting them to zero.
 
 Define $G_{ij}(\tau)=-\langle T_\tau d_i(\tau)d_j^\dagger(0)\rangle$ and
-$G(i\omega_n)=\int_0^\beta e^{i\omega_n\tau}G(\tau)\,d\tau$.
+$`G(i\omega_n)=\int_0^\beta e^{i\omega_n\tau}G(\tau)\,d\tau`$.
 Without broadening or a residue cutoff,
 
 $$
@@ -157,7 +157,7 @@ $$
 
 The reference stores the product $\Sigma G$. Independent ED and NRG
 Ljubljana evaluate $\mathcal F$ directly. Multiplying by $G^{-1}$ on
-the **left** instead gives a maximum error of $0.0913\,E_\ast$ over
+the **left** instead gives a maximum error of $`0.0913\,E_\ast`$ over
 the positive frequencies. For $G$, $\Delta$ and $\Sigma$, reflection
 from $i\omega$ to $-i\omega$ takes the Hermitian adjoint. For the mixed
 correlator $\mathcal F(-i\omega)^\dagger=G(i\omega)\Sigma(i\omega)$.
@@ -168,23 +168,23 @@ for the equations of motion and self-energy moments.
 Let $M_k=\sum_{ab}x_{ab}^k R^{ab}$, so $M_0=\mathbf 1_4$. The expansion
 $\Sigma(z)=\Sigma_\infty+\Sigma_1/z+O(z^{-2})$ has coefficients
 
-$$
+```math
 \begin{aligned}
-\Sigma_\infty &= M_1-h_d = \langle\{q,d^\dagger\}\rangle,\\
-\Sigma_1 &= M_2-M_1^2-V^2\mathbf 1_4
+\Sigma_\infty &= M_1-h_d = \langle\{q,d^\dagger\}\rangle,
+\\ \Sigma_1 &= M_2-M_1^2-V^2\mathbf 1_4
           = \langle\{q,q^\dagger\}\rangle-\Sigma_\infty^2 .
 \end{aligned}
-$$
+```
 
-The matrix anticommutators have entries $\{q_i,d_j^\dagger\}$ and
-$\{q_i,q_j^\dagger\}$. With $U_{ii}=0$ and $U_{ij}$ the pair cost for
+The matrix anticommutators have entries $`\{q_i,d_j^\dagger\}`$ and
+$`\{q_i,q_j^\dagger\}`$. With $U_{ii}=0$ and $U_{ij}$ the pair cost for
 $i\ne j$, the static term includes exchange:
-$(\Sigma_\infty)_{ij}=\delta_{ij}\sum_k U_{ik}\rho_{kk}-U_{ij}\rho_{ij}$.
+$`(\Sigma_\infty)_{ij}=\delta_{ij}\sum_k U_{ik}\rho_{kk}-U_{ij}\rho_{ij}`$.
 
 ## Reading the data
 
 The grid is $z=i\omega_n$, $\omega_n=(2n+1)\pi/\beta$, $n=-50,\ldots,49$.
-All $4\times4$ matrices use the original spin-$z$ order. Energies,
+All $4\times4$ matrices use the original spin-$`z`$ order. Energies,
 frequencies, $\Delta$, $\Sigma$ and $\Sigma_\infty$ are in $E_\ast$,
 $G$ in $E_\ast^{-1}$, $\Sigma_1$ in $E_\ast^2$ and the current in $E_\ast/\hbar$.
 The remaining quantities, including $\mathcal F$ and $W^{ab}$, are dimensionless.
@@ -194,7 +194,7 @@ The remaining quantities, including $\mathcal F$ and $W^{ab}$, are dimensionless
 | `levels/energy`, `levels/N`, `levels/parity` | 256 | $e_a,N_a,P_a$ sorted by $N$, then $P=+1,-1$, then energy |
 | `thermo/E`, `thermo/F`, `thermo/S`, `thermo/C` | scalar | Full-system thermodynamics |
 | `local/n`, `local/double`, `local/Sx` | 2 | $\langle n_m\rangle,\langle D_m\rangle,\langle S_m^x\rangle$ in site order |
-| `local/rho` | 4 × 4 | One-body density matrix in the spin-$z$ basis |
+| `local/rho` | 4 × 4 | One-body density matrix in the spin-$`z`$ basis |
 | `local/interaction`, `local/particle_current` | scalar | $\langle H_{\mathrm{int}}\rangle,J_{0\to1}$ |
 | `spectral/states` | 11440 × 2 | Zero-based indices $(a,b)$ into `levels/energy`, ordered by channel ($+$ first), then $a,b$ |
 | `spectral/channel`, `spectral/omega` | 11440 | $s$ and $x_{ab}$ |
@@ -213,7 +213,7 @@ element of `spectral/weight`, a relative change below $10^{-30}$ as well.
 Each dataset stores `unit`, `precision_change` and `estimated_abs_error`.
 The estimate is one binary64 spacing at the largest magnitude plus $10^{-30}$
 (zero for integer labels). It is $5.55\times10^{-17}/E_\ast$ for $G$ and
-$1.11\times10^{-16}\,E_\ast$ for $\Sigma$. The residues also have an
+$`1.11\times10^{-16}\,E_\ast`$ for $\Sigma$. The residues also have an
 `estimated_rel_error` of $1.11\times10^{-16}$. These estimates concern
 numerical evaluation of this finite model.
 
@@ -222,13 +222,13 @@ over all 16 matrix elements:
 
 | Calculation | Frequencies | $E_\ast G$ | $\mathcal F$ | $\Sigma/E_\ast$ |
 |---|---:|---:|---:|---:|
-| Spin-$z$ ED | 100 | $2.52\times10^{-15}$ | $1.10\times10^{-15}$ | $1.32\times10^{-14}$ |
+| Spin-$`z`$ ED | 100 | $2.52\times10^{-15}$ | $1.10\times10^{-15}$ | $1.32\times10^{-14}$ |
 | NRG Ljubljana 2026.12 | 50 positive | $5.89\times10^{-15}$ | $1.75\times10^{-15}$ | $2.18\times10^{-14}$ |
 | TRIQS AtomDiag archive | 100 | $2.53\times10^{-14}$ | — | — |
 | TRIQS PyED archive | 100 | $8.99\times10^{-16}$ | — | — |
 
 **Independent ED.** The binary64 calculation builds all eight fermions
-by tensor products in the spin-$z$ basis. It diagonalizes the full matrix,
+by tensor products in the spin-$`z`$ basis. It diagonalizes the full matrix,
 then identifies $N$ and $P$ for each nondegenerate level. It checks every
 dataset, using the anticommutators for the two self-energy moments and the
 current on the $b_1\to b_0$ bond for $J_{0\to1}$. The [tests](../../tests/test_soc.py)
@@ -250,7 +250,7 @@ to $f_{0\sigma}$ and onsite energy $E_1$.
 The [matrix-chain convention](https://github.com/rokzitko/nrgljubljana/blob/498278e2185dcaab8cfe569d5ba7cc3093949693/docs/docs/matrix-wilson-chains.md#coefficients-and-file-syntax)
 preserves the vacuum energy. The calculation retains all 256 states in
 nine charge sectors. The largest energy discrepancy was
-$1.87\times10^{-14}\,E_\ast$. Full-density-matrix measurements check
+$`1.87\times10^{-14}\,E_\ast`$. Full-density-matrix measurements check
 all thermodynamic and local observables, including both Hermitian parts of
 the off-diagonal densities. The two sets of 16 Matsubara correlators use
 creation operators $d_i^\dagger$ and $q_i^\dagger=[H_{\mathrm{int}},d_i^\dagger]$
@@ -291,7 +291,7 @@ digests and checks the mesh and both index lists of the single `G/bl` block.
 Supply all 100 frequencies or all 50 positive frequencies in increasing
 order. Start each row with the real $\omega_n$, then give $G$, optionally
 $\Sigma$, then optionally $\mathcal F$. Each matrix consists of 16 real/imaginary
-pairs in row-major order in the specified spin-$z$ basis. The complete rows
+pairs in row-major order in the specified spin-$`z`$ basis. The complete rows
 have 33, 65 or 97 columns:
 
 ```text

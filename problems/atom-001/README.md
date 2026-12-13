@@ -26,7 +26,7 @@ G_\sigma(z)=\frac{1-p}{z-e_\sigma}+\frac{p}{z-e_\sigma-U},\qquad
 \Sigma_\sigma(z)=Up\frac{z-e_\sigma}{z-e_\sigma-U(1-p)}.
 $$
 
-`green` and `self_energy` use $z=i(2j+1)\pi/\beta$, $-50\le j<50$.
+`green` and `self_energy` use $z=i(2j+1)\pi/\beta$, $-50\le j\lt 50$.
 At symmetry $\Sigma=U/2+U^2/(4z)$ and the charge is unity. The
 double occupation is 0.00334642546 and $E_\star\chi_s=2.48326787$.
 

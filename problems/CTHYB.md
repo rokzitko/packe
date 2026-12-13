@@ -19,8 +19,9 @@ At zero field spin symmetry fixes $\langle S_z\rangle=0$ independently.
 
 For the Hund impurity use four diagonal orbital-spin blocks with
 $\epsilon_a=-U/2$, $\Gamma_a$ from the specification and $h=0$.
-The interaction is $U\sum_a n_{a\uparrow}n_{a\downarrow}
--J_H\mathbf S_1\cdot\mathbf S_2$, including both spin flips. The
+The interaction is
+$U\sum_a n_{a\uparrow}n_{a\downarrow}-J_H\mathbf S_1\cdot\mathbf S_2$,
+including both spin flips. The
 additive constant omitted from the charging term cancels from the
 normalized local trace. Measure $C=\langle\mathbf S_1\cdot\mathbf S_2\rangle$
 and, in the same replica, $3\langle S_{1z}S_{2z}\rangle-C$. The latter

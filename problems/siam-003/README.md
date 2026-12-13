@@ -15,28 +15,28 @@ Use the grand-canonical ensemble at $T/D=10^{-7}$, with zero field and
 chemical potential, $k_B=\hbar=g\mu_B=1$. The hard half-bandwidth is $D=1$.
 For $\sigma=\uparrow,\downarrow$ and $n_\sigma=d^\dagger_\sigma d_\sigma$,
 
-$$
+```math
 \begin{aligned}
 H={}&\sum_{k\sigma}\epsilon_k c^\dagger_{k\sigma}c_{k\sigma}
  +\epsilon_d\sum_\sigma n_\sigma+U n_\uparrow n_\downarrow
- +\sum_{k\sigma}(V_k c^\dagger_{k\sigma}d_\sigma+\mathrm{H.c.}),\\
-\pi\sum_k |V_k|^2\delta(\omega-\epsilon_k)={}&\Gamma\,\Theta(D-|\omega|),\qquad
+ +\sum_{k\sigma}(V_k c^\dagger_{k\sigma}d_\sigma+\mathrm{H.c.}),
+\\ \pi\sum_k |V_k|^2\delta(\omega-\epsilon_k)={}&\Gamma\,\Theta(D-|\omega|),\qquad
 (\epsilon_d,U,\Gamma)/D=(-0.05,0.1,0.01).
 \end{aligned}
-$$
+```
 
-The fermionic Green function $\langle\!\langle a;b^\dagger\rangle\!\rangle_z$
+The fermionic Green function $`\langle\!\langle a;b^\dagger\rangle\!\rangle_z`$
 is the transform with $e^{izt}$ of
-$-i\Theta(t)\langle\{a(t),b^\dagger(0)\}\rangle$.
-Set $G=\langle\!\langle d_\sigma;d_\sigma^\dagger\rangle\!\rangle$.
+$`-i\Theta(t)\langle\{a(t),b^\dagger(0)\}\rangle`$.
+Set $`G=\langle\!\langle d_\sigma;d_\sigma^\dagger\rangle\!\rangle`$.
 The single-particle density $A(\omega)=-\operatorname{Im}G^R(\omega)/\pi$
 is per spin. With $S_z=(n_\uparrow-n_\downarrow)/2$, define
 
-$$
+```math
 C^R(t)=-i\Theta(t)\langle[S_z(t),S_z(0)]\rangle,\qquad
 B(\omega)=-\operatorname{Im} C^R(\omega)/\pi,\qquad
 \chi_{\mathrm{loc}}=\int_0^{1/T}\langle S_z(\tau)S_z(0)\rangle\,d\tau.
-$$
+```
 
 $B$ is odd, with no Bose factor. The static response to a field on the
 impurity uses the direct bosonic Matsubara result $-C(i\nu_0)$,
@@ -75,7 +75,7 @@ of $G,F,I$. Invert Dyson's equation with the exact continuum hybridization
 before averaging. This removes the direct broadening of the noninteracting
 bath in the final inversion. At $U=0$ the inversion gives the exact
 continuum result by construction, so that limit cannot calibrate its
-error at $U>0$.
+error at $U\gt 0$.
 
 | $\omega/D$ | $DA_{\rm Dyson}$ | $u(DA_{\rm Dyson})$ | $\Sigma^R/D$ | $u(\Sigma^R/D)$ |
 |---:|---:|---:|---:|---:|
@@ -103,8 +103,8 @@ the negative branch.
 
 Use $z=\omega+i\eta$, $\eta=0.3\omega$ at each positive frequency. Define
 $b_\sigma=(n_{\bar\sigma}-1/2)d_\sigma$ and the auxiliary correlators
-$F=\langle\!\langle b_\sigma;d_\sigma^\dagger\rangle\!\rangle_z$ and
-$I=\langle\!\langle b_\sigma;b_\sigma^\dagger\rangle\!\rangle_z$.
+$`F=\langle\!\langle b_\sigma;d_\sigma^\dagger\rangle\!\rangle_z`$ and
+$`I=\langle\!\langle b_\sigma;b_\sigma^\dagger\rangle\!\rangle_z`$.
 For this real, reciprocal problem the two mixed correlators are equal
 at the same $z$. The [two-equation-of-motion estimator](https://doi.org/10.1103/PhysRevB.105.245132)
 in our convention is
