@@ -13,7 +13,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import holstein, hund, junction, siam
+from . import holstein, hund, junction, pseudogap, siam
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
@@ -80,6 +80,39 @@ class TwoChannelKondo:
         return cls(p["J"], _temperature_indices(p["temperature_indices"]))
 
 
+@dataclass(frozen=True)
+class Pseudogap:
+    """Noninteracting symmetric level in a square-root bath, D = 1."""
+
+    Gamma_0: str
+    temperature_indices: tuple[int, ...]
+    beta: str
+    n_iw: int
+    spectral_grid: tuple[str, ...]
+
+    @classmethod
+    def from_parameters(cls, p):
+        fixed = {"D": "1", "r": "1/2", "epsilon_d": "0", "U": "0", "h": "0"}
+        if set(p) != fixed.keys() | {"Gamma_0", "temperature_indices", "beta", "n_iw", "spectral_grid"}:
+            raise ValueError("Unexpected or missing pseudogap parameters")
+        if any(p[k] != v for k, v in fixed.items()):
+            raise ValueError("Expected D=1, r=1/2 and epsilon_d=U=h=0")
+        indices = _temperature_indices(p["temperature_indices"])
+        if not isinstance(p["spectral_grid"], list) or not p["spectral_grid"]:
+            raise ValueError("Expected positive in-band energies")
+        try:
+            gamma, beta = Decimal(p["Gamma_0"]), Decimal(p["beta"])
+            grid = list(map(Decimal, p["spectral_grid"]))
+        except InvalidOperation as error:
+            raise ValueError("Invalid pseudogap parameter") from error
+        if not all(map(isfinite, (gamma, beta, *grid))) or min(gamma, beta, int(p["n_iw"])) <= 0:
+            raise ValueError("Expected finite parameters and positive Gamma_0, beta and n_iw")
+        if not all(a < b for a, b in zip([0, *grid], [*grid, 1])):
+            raise ValueError("Expected strictly increasing positive in-band energies")
+        return cls(p["Gamma_0"], indices, p["beta"], int(p["n_iw"]), tuple(p["spectral_grid"]))
+
+
+# Cases whose reference data come from archived shell thermodynamics.
 Continuum = FlatBand | TwoChannelKondo
 
 
@@ -89,7 +122,7 @@ class Problem:
     revision: int
     title: str
     specification: str
-    model: siam.Star | hund.Dimer | junction.Junction | holstein.Atom | Continuum
+    model: siam.Star | hund.Dimer | junction.Junction | holstein.Atom | Pseudogap | Continuum
 
     @property
     def id(self):
@@ -106,7 +139,11 @@ def load_problem(directory):
     spec = yaml.load(text, Loader=yaml.BaseLoader)
     if spec["id"] != directory.name or int(spec["revision"]) < 1:
         raise ValueError(f"{directory}: invalid problem identifier or revision")
-    continuum = {"siam-flat-symmetric/v1": FlatBand, "kondo-flat-2ch/v1": TwoChannelKondo}
+    continuum = {
+        "siam-flat-symmetric/v1": FlatBand,
+        "kondo-flat-2ch/v1": TwoChannelKondo,
+        "resonant-level-pseudogap/v1": Pseudogap,
+    }
     if spec["model"] in continuum and spec["energy_unit"] == "D":
         model = continuum[spec["model"]].from_parameters(spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
@@ -131,12 +168,21 @@ def load_problem(directory):
     return Problem(directory, int(spec["revision"]), spec["title"], text, model)
 
 
-def _unit(key):
-    energies = ("levels/energy", "levels/gap", "phase/eta", "thermo/E", "thermo/F")
+def _unit(key, model):
+    unit = "D" if isinstance(model, Pseudogap) else "E_star"
+    energies = (
+        "levels/energy",
+        "levels/gap",
+        "phase/eta",
+        "thermo/E",
+        "thermo/F",
+        "thermo/T",
+        "green/Delta",
+    )
     if key in energies or key.endswith("/omega"):
-        return "E_star"
-    if key in ("green/up", "green/down", "green/nambu", "phonon/chi"):
-        return "1/E_star"
+        return unit
+    if key in ("green/up", "green/down", "green/nambu", "phonon/chi", "spectral/G_ret", "spectral/A"):
+        return f"1/{unit}"
     if key == "phase/phi":
         return "rad"
     if key == "local/current":
@@ -145,6 +191,8 @@ def _unit(key):
 
 
 def _solver(model):
+    if isinstance(model, Pseudogap):
+        return pseudogap
     if isinstance(model, holstein.Atom):
         return holstein
     if isinstance(model, hund.Dimer):
@@ -177,6 +225,8 @@ def _evaluate(model):
         "green/up",
         "green/down",
         "green/nambu",
+        "green/Delta",
+        "spectral/G_ret",
         "phase/eta",
         "local/pair",
     )
@@ -214,6 +264,8 @@ def _identity(problem):
         method = "analytic (superconducting atom)"
     elif isinstance(problem.model, holstein.Atom):
         method = "analytic (displaced oscillator)"
+    elif isinstance(problem.model, Pseudogap):
+        method = "continuum resolvent and spectral shift (square-root pseudogap)"
     return {
         "format": FORMAT,
         "id": problem.id,
@@ -239,7 +291,7 @@ def generate(problem, destination):
         archive.attrs["mpmath_backend"] = mpmath.libmp.BACKEND
         for key, value in values.items():
             dataset = archive.create_dataset(key, data=value, track_times=False)
-            dataset.attrs["unit"] = _unit(key)
+            dataset.attrs["unit"] = _unit(key, problem.model)
             dataset.attrs["precision_change"] = changes[key]
             dataset.attrs["estimated_abs_error"] = _estimate(key, value)
 
@@ -263,7 +315,8 @@ def verify(problem, path):
             if ds.dtype != value.dtype or not np.array_equal(ds[()], value):
                 raise ValueError(f"{path}: {key} differs from the recomputed reference")
             estimate = _estimate(key, value)
-            if ds.attrs["unit"] != _unit(key) or ds.attrs["estimated_abs_error"] != estimate:
+            unit = _unit(key, problem.model)
+            if ds.attrs["unit"] != unit or ds.attrs["estimated_abs_error"] != estimate:
                 raise ValueError(f"{path}: {key} has inconsistent units or error estimate")
             if not 0 <= ds.attrs["precision_change"] <= _precision_limit(key, value):
                 raise ValueError(f"{path}: {key} failed the precision check")

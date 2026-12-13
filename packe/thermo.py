@@ -1,4 +1,4 @@
-"""Independent thermodynamic checks for the symmetric, flat-band Wilson chain."""
+"""Independent thermodynamic checks for particle-hole symmetric Wilson chains."""
 
 import math
 from collections import defaultdict
@@ -73,19 +73,24 @@ def kondo_extension(J, t, T):
 
 
 @lru_cache(maxsize=24)
-def hoppings(Lambda, twist, nmax):
-    """Reconstruct the Z-discretized chain from the analytic flat-band star."""
+def hoppings(Lambda, twist, nmax, *, exponent=0):
+    """Z-discretized symmetric power-law band, including the flat case."""
     # The unorthogonalized recurrence loses precision rapidly in the tail.
     # Negative-energy partners have equal weights and alternate in parity.
     # Successive normalizations amplify errors roughly as 1/prod_n xi_n,
     # with xi_n proportional to Lambda^(-n/2). Allow 50 extra digits.
     digits = max(200, 50 + math.ceil(nmax * (nmax + 1) * math.log10(Lambda) / 4))
     with mp.workdps(digits):
-        L, z = mp.mpf(Lambda), mp.mpf(twist)
+        # In the cumulative-weight coordinate x = |epsilon/D|^(1+r) the
+        # star weights and representatives are those of a flat band.
+        power = 1 + mp.mpf(exponent)
+        L, z = mp.mpf(Lambda) ** power, mp.mpf(twist)
         mmax = max(80, 2 * nmax)
         weights = [1 - L**-z] + [(1 - 1 / L) * L ** (1 - z - m) for m in range(1, mmax + 1)]
         energy = [w / mp.log(L) for w in weights]
         energy[0] += 1 - z
+        if exponent:
+            energy = [x ** (1 / power) for x in energy]
         norm = mp.fsum(weights)
         q = [mp.sqrt(w / norm) for w in weights]
         previous = [0] * len(q)

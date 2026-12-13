@@ -1,0 +1,29 @@
+id: pseudogap-001
+revision: 1
+title: Spin-degenerate resonant level in a square-root pseudogap
+model: resonant-level-pseudogap/v1
+energy_unit: D
+
+# Per spin: Gamma(omega) = Gamma_0 |omega/D|^r for |omega| < D, zero outside.
+# The impurity contributions use the full system minus the band alone.
+parameters:
+  D: 1
+  r: 1/2
+  Gamma_0: 0.5
+  epsilon_d: 0
+  U: 0
+  h: 0
+  # T_j/D = 10^(-j/2). beta below sets the fermionic frequency grid only.
+  temperature_indices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  beta: 100
+  n_iw: 50
+  # Positive in-band energies in units of D. Bound states are tabulated separately.
+  spectral_grid: [0.000001, 0.00001, 0.0001, 0.001, 0.01, 0.02, 0.05, 0.1, 0.2,
+                  0.4, 0.6, 0.8, 0.9, 0.95, 0.99, 0.995, 0.999, 0.9999]
+
+source:
+  resonant_level_doi: 10.1103/PhysRevB.70.214427
+  discretization_doi: 10.1016/j.cpc.2009.02.007
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  file: docs/docs/nrginit-workflow.md

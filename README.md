@@ -14,15 +14,18 @@ estimates and executable checks. The model definition is independent of the solv
 | [sc-001](problems/sc-001/) | 1 | Anderson impurity between two superconductors, infinite-gap limit | Analytic Josephson current and Nambu spectra, checked by ED and NRG Ljubljana |
 | [hund-001](problems/hund-001/) | 1 | Two-orbital Kanamori impurity, two shared bath levels | Spin multiplets and orbital Green functions, checked with NRG Ljubljana and TRIQS archives |
 | [holstein-001](problems/holstein-001/) | 1 | Anderson–Holstein atom, one vibrational mode | Thermal sidebands and connected displacement response, checked by ED and NRG Ljubljana |
+| [pseudogap-001](problems/pseudogap-001/) | 1 | Resonant level, square-root pseudogap | Continuum thermodynamics, local spectrum and bound states, checked by bath quadrature and NRG Ljubljana |
 
-All six entries are candidates for scientific review. The finite-bath entries
+All seven entries are candidates for scientific review. The finite-bath entries
 contain all many-body energies, thermodynamics, occupations, spectral weights
 and Matsubara Green functions. The [Kanamori dimer](problems/hund-001/) includes
 spin exchange, pair hopping and off-diagonal orbital spectra.
-The continuum entries follow the entropy and
+The flat-band entries follow the entropy and
 uniform spin susceptibility through [screening](problems/siam-002/) and
 [overscreening](problems/kondo-001/). They include the underlying shell data
-and sensitivity to numerical settings. The [superconducting atom](problems/sc-001/)
+and sensitivity to numerical settings. The [pseudogap resonant level](problems/pseudogap-001/)
+has an exact continuum solution with residual entropy $\ln 2$ and
+$T\chi_{\rm imp}\to 1/16$. The [superconducting atom](problems/sc-001/)
 has a singlet–doublet crossing at phase difference $\pi/2$, with a spectral
 line at exactly zero energy. The [Anderson–Holstein atom](problems/holstein-001/)
 provides an infinite-oscillator reference for testing phonon cutoffs.
@@ -42,12 +45,13 @@ python -m packe verify kondo-001
 python -m packe verify sc-001
 python -m packe verify hund-001
 python -m packe verify holstein-001
+python -m packe verify pseudogap-001
 python -m unittest discover -s tests -v
 ```
 
 Verification works offline after installation. For `siam-001` and `hund-001`
 it recomputes all 19 and 27 datasets, respectively, at two working precisions
-and checks spectral moments. For each continuum entry it reconstructs the
+and checks spectral moments. For each flat-band entry it reconstructs the
 Wilson chains, checks the interacting seed and free host, then repeats the
 subtractions, twist averages and uncertainty calculation from archived NRG data.
 For `kondo-001` it also diagonalizes the 512-state first extension and compares
@@ -56,6 +60,8 @@ For `sc-001` it evaluates the analytic solution at two precisions and checks
 the spectral weights and Green functions by independent diagonalization.
 For `holstein-001` it bounds the omitted sideband weight and compares the
 analytic solution with diagonalization in the bare oscillator basis.
+For `pseudogap-001` it evaluates the finite-band resolvent and thermodynamic
+spectral shift, then checks them against an independent 704-level bath.
 
 To generate a separate copy of the exact-diagonalization reference and verify it:
 
@@ -124,9 +130,18 @@ occupations 8, 16, 24 and 32. Each run is checked against ED at the same cutoff.
 python -m packe verify holstein-001 --nrg --report runs/holstein-check.json
 ```
 
+For `pseudogap-001`, `nrginit++` and `nrg` run 16 impurity/host pairs on
+[two logarithmic meshes](problems/pseudogap-001/#nrg-ljubljana).
+Every shell is compared with the untruncated free-fermion trace. The
+twist-averaged impurity contributions are then compared with the continuum.
+
+```sh
+python -m packe verify pseudogap-001 --nrg --jobs 4 --report runs/pseudogap-check.json
+```
+
 ## Check another solver
 
-For `siam-001` and `holstein-001`, supply the electronic Green functions in
+For `siam-001`, `holstein-001` and `pseudogap-001`, supply the electronic Green functions in
 a whitespace-separated text file with five columns:
 
 ```text
@@ -161,16 +176,24 @@ matrix element in order `00 01 10 11`, first for spin up, then for spin down.
 python -m packe compare hund-001 dimer.dat --atol 1e-10
 ```
 
-For either continuum entry, provide the three columns `T/D S_imp Tchi_imp` in
+For continuum thermodynamics, provide the three columns `T/D S_imp Tchi_imp` in
 decreasing temperature order: all 11 temperatures for [siam-002](problems/siam-002/)
-or all 12 for [kondo-001](problems/kondo-001/). Omit the separate entropy checks.
+or all 12 for [kondo-001](problems/kondo-001/) and [pseudogap-001](problems/pseudogap-001/).
+Omit the separate low-temperature diagnostics and zero-temperature limits.
 The temperature tolerance is relative, $10^{-13}$. `--atol` applies to both
-dimensionless observables. Choose it for the intended comparison; the
-pointwise NRG uncertainty estimates are available separately in the HDF5 file.
+dimensionless observables. Choose it for the intended comparison. The
+flat-band references include pointwise NRG uncertainty estimates in HDF5.
 
 ```sh
 python -m packe compare siam-002 thermodynamics.dat --atol 1e-3
 python -m packe compare kondo-001 two-channel.dat --atol 3e-3
+```
+
+For the [pseudogap spectrum](problems/pseudogap-001/#comparing-another-solver),
+give `omega/D D*A` per spin at all 18 positive in-band energies:
+
+```sh
+python -m packe compare pseudogap-001 spectrum.dat --atol 1e-10
 ```
 
 For [sc-001](problems/sc-001/#comparing-another-solver), supply either the

@@ -1,4 +1,4 @@
-"""Matched Wilson-chain thermodynamics for flat-band impurity models."""
+"""Matched Wilson-chain thermodynamics for continuum impurity models."""
 
 import json
 import math
@@ -14,7 +14,7 @@ import h5py
 import numpy as np
 
 from . import nrg, thermo
-from .reference import FORMAT, TwoChannelKondo, max_error
+from .reference import FORMAT, Pseudogap, TwoChannelKondo, max_error
 
 TWISTS = tuple(i / 8 for i in range(1, 9))
 SYSTEMS = ("SIAM", "CLEAN")
@@ -54,6 +54,8 @@ class Series:
         return self.k * np.array(indices) + offset, beta
 
     def nmax(self, model):
+        if isinstance(model, Pseudogap):
+            return self.k * model.temperature_indices[-1] + self._offset(TWISTS[0])[0]
         if isinstance(model, TwoChannelKondo):
             # The smallest twist has the largest shell offset.
             last = max(PLATEAU[-1], model.temperature_indices[-1])
@@ -83,6 +85,13 @@ class Study:
 
 
 SIAM = Study(STUDY, SYSTEMS, "ISO", 1, HOST_ATOL)
+PSEUDOGAP = Study(
+    (Series("coarse", 2, 600, target_beta=1.2), Series("fine", 3, 1200, target_beta=1.2)),
+    SYSTEMS,
+    "QS",
+    1,
+    (1e-3, 5e-5),  # Both free-fermion systems, before host subtraction.
+)
 KONDO = Study(
     (
         Series("primary", 2, 8000, keepenergy=14, target_beta=1.0),
@@ -98,6 +107,8 @@ KONDO = Study(
 
 
 def study(model):
+    if isinstance(model, Pseudogap):
+        return PSEUDOGAP
     return KONDO if isinstance(model, TwoChannelKondo) else SIAM
 
 
@@ -140,14 +151,24 @@ spin=1/2
 jz={model.J}
 jperp={model.J}
 """
-    extra = f"[extra]\ndelta=0\nU={model.U}\nGamma={model.Gamma}\n\n" if system == "SIAM" else ""
+    extra = ""
+    if isinstance(model, Pseudogap):
+        # Gamma=-1 uses the integrated hybridization in theta.dat. Use QR
+        # for both highly degenerate noninteracting spectra.
+        if system == "SIAM":
+            extra = "[extra]\ndelta=0\nU=0\nGamma=-1\n\n"
+        symmetry, band, tri, diag = "QS", "manual", "manual", "dsyev"
+    else:
+        if system == "SIAM":
+            extra = f"[extra]\ndelta=0\nU={model.U}\nGamma={model.Gamma}\n\n"
+        symmetry, band, tri, diag = "ISO", "flat", "old", "dsyevd"
     return f"""{extra}[param]
 model={system}
-symtype=ISO
-band=flat
+symtype={symmetry}
+band={band}
 bandrescale=1
 discretization=Z
-tri=old
+tri={tri}
 Lambda={series.Lambda:.17g}
 z={z}
 Ninit=0
@@ -159,7 +180,7 @@ calc0=true
 betabar={beta:.17g}
 prec_td=17
 width_td=25
-diag=dsyevd
+diag={diag}
 diagratio=1
 diag_mode=serial
 data_has_rescaled_energies=false
@@ -168,13 +189,24 @@ dumpflow=1
 """
 
 
-def _run(directory, model, case, z, system):
+def _chain_inputs(model, case, z):
+    if not isinstance(model, Pseudogap):
+        return {}
+    xi = thermo.hoppings(case.Lambda, z, case.nmax(model), exponent=0.5)
+    return {
+        "theta.dat": f"{4 * float(model.Gamma_0) / 3:.17g}\n",
+        "xi.dat": "".join(f"{t:.17g}\n" for t in xi),
+        "zeta.dat": "0\n" * len(xi),
+    }
+
+
+def _run(directory, model, case, z, system, chain):
     directory.mkdir(parents=True)
     param = parameters(model, case, z, system)
     command = initializer(model, system)
     # QR on the largest two-channel bath blocks can take several minutes.
     timeout = 3600 if isinstance(model, TwoChannelKondo) else 600
-    info = nrg.execute({"param": param}, directory, command, timeout=timeout)
+    info = nrg.execute({"param": param, **chain}, directory, command, timeout=timeout)
     if isinstance(model, TwoChannelKondo):
         info["initializer"] = command
     (directory / "provenance.json").write_text(json.dumps(info, indent=2) + "\n")
@@ -193,10 +225,12 @@ def sweep(problem, jobs, series=None):
     def run(task):
         case, z, system = task
         directory = work / case.name / str(z) / system
-        _run(directory, problem.model, case, z, system)
+        _run(directory, problem.model, case, z, system, chains[z])
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         for case in series:
+            # Prepare high-precision manual chains outside the worker threads.
+            chains = {z: _chain_inputs(problem.model, case, z) for z in TWISTS}
             list(pool.map(run, product([case], TWISTS, plan.systems)))
             print(f"{case.name}: completed {len(TWISTS)} {plan.systems[0]}/host pairs", flush=True)
     return work
@@ -234,9 +268,12 @@ def _read_run(model, case, z, system, directory):
     plan = study(model)
     param = parameters(model, case, z, system)
     info = json.loads((directory / "provenance.json").read_text())
-    if not (directory / "DONE").is_file() or (directory / "param").read_text() != param:
+    files = {"param": param, **_chain_inputs(model, case, z)}
+    if not (directory / "DONE").is_file() or any(
+        (directory / k).read_text() != v for k, v in files.items()
+    ):
         raise ValueError(f"{directory}: incomplete run or wrong parameters")
-    if info["input_sha256"]["param"] != sha256(param.encode()).hexdigest():
+    if info["input_sha256"] != {k: sha256(v.encode()).hexdigest() for k, v in files.items()}:
         raise ValueError(f"{directory}: wrong input digest")
     flow = json.loads((directory / "flow.json").read_text())
     if (
@@ -248,24 +285,29 @@ def _read_run(model, case, z, system, directory):
         raise ValueError(f"{directory}: inconsistent Wilson chain metadata")
     chain = flow["chain"]
     max_error("bath onsite terms", chain["zeta"], np.zeros((plan.channels, case.nmax(model) + 1)), 0)
-    extra = "<Q^2>"
+    extra = ["<Q^2>"]
     if plan is KONDO:
-        extra = "Tchi_z"
+        extra = ["Tchi_z"]
         if info.pop("initializer") != list(initializer(model, system)):
             raise ValueError(f"{directory}: wrong initializer")
         max_error("identical channels", chain["xi"], [chain["xi"][0]] * plan.channels, 0)
         info["peak_kept"] = _check_kondo_flow(directory, model, case, system)
+    if plan is PSEUDOGAP:
+        extra = ["<Q>", "<Q^2>"]
+        for tool in ("nrginit++", "nrg"):
+            if "WARNING:" in (directory / f"{tool}.log").read_text():
+                raise ValueError(f"{directory}: check warnings in {tool}.log")
     path = directory / "td"
     with path.open() as stream:
-        if stream.readline().split() != ["#", "T", "<Sz^2>", extra, "<E>", "<E^2>", "C", "F", "S"]:
+        if stream.readline().split() != ["#", "T", "<Sz^2>", *extra, "<E>", "<E^2>", "C", "F", "S"]:
             raise ValueError(f"{path}: unexpected {plan.symmetry} thermodynamics header")
         rows = np.loadtxt(stream, ndmin=2)
-    if rows.shape != (case.nmax(model) + 1, 8) or not np.isfinite(rows).all():
+    if rows.shape != (case.nmax(model) + 1, 7 + len(extra)) or not np.isfinite(rows).all():
         raise ValueError(f"{path}: invalid thermodynamic table")
-    max_error("S = beta(E-F)", rows[:, 7], rows[:, 3] - rows[:, 6], 1e-12)
+    max_error("S = beta(E-F)", rows[:, -1], rows[:, -5] - rows[:, -2], 1e-12)
     if plan is KONDO:
         max_error("Tchi_z = <Sz^2>", rows[:, 2], rows[:, 1], 1e-12)
-    return info, rows[:, [0, 7, 1]], chain["xi"][0]
+    return info, rows[:, [0, -1, 1]], chain["xi"][0]
 
 
 def collect(problem, work, series=None):
@@ -286,7 +328,8 @@ def collect(problem, work, series=None):
                 if plan is KONDO:
                     peak_kept[case.name] = max(peak_kept.get(case.name, 0), info.pop("peak_kept"))
                     inputs.update(" ".join(initializer(problem.model, system)).encode())
-                inputs.update(info.pop("input_sha256")["param"].encode())
+                for _, digest in sorted(info.pop("input_sha256").items()):
+                    inputs.update(digest.encode())
                 if versions is not None and info != versions:
                     raise ValueError(f"{pair}: mixed solver versions or platforms")
                 versions = info
@@ -308,6 +351,70 @@ def check_temperatures(actual, expected):
     if actual.shape != expected.shape:
         raise ValueError(f"T: expected {expected.shape}, got {actual.shape}")
     return max_error("T/T_expected", actual / expected, np.ones_like(expected), GRID_RTOL)
+
+
+def compare_pseudogap(model, data, evidence):
+    """Resolve the finite-chain and many-body truncation errors against an exact continuum."""
+    plan = PSEUDOGAP
+    coupling = math.sqrt(4 * float(model.Gamma_0) / (3 * math.pi))
+    target = np.column_stack([data[f"thermo/{key}"] for key in OBSERVABLES])
+    report = {
+        "runs": len(plan.series) * len(TWISTS) * len(plan.systems),
+        "twists": TWISTS,
+        "grid_rtol": GRID_RTOL,
+        "shell_atol": dict(zip(("S", "Tchi"), plan.host_atol)),
+        "T": data["thermo/T"].tolist(),
+        "series": {},
+    }
+    for case in plan.series:
+        root = f"shells/{case.name}"
+        nmax = case.nmax(model)
+        full, clean, xi = (evidence[f"{root}/{key}"] for key in (*plan.systems, "xi"))
+        max_error("matched temperatures", full[:, :, 0], clean[:, :, 0], 0)
+        pairs, exact = [], []
+        residuals = {s: np.zeros(2) for s in plan.systems}
+        for i, z in enumerate(TWISTS):
+            indices, _ = case.schedule(model, z)
+            grid = full[i, :, 0]
+            offset = indices[0] - case.k
+            check_temperatures(grid, 10.0 ** ((offset - np.arange(nmax + 1)) / (2 * case.k)))
+            check_temperatures(grid[indices], data["thermo/T"])
+            hopping = thermo.hoppings(case.Lambda, z, nmax, exponent=0.5)
+            max_error("manual chain", xi[i], hopping, 0)
+            traces = {}
+            for name, rows, prefix in (("SIAM", full, (coupling,)), ("CLEAN", clean, ())):
+                # Both Hamiltonians are quadratic. Check every shell before
+                # subtracting, including the exact zero mode of odd chains.
+                modes = np.array(
+                    [thermo.host(prefix + hopping[:n], t, paired=True) for n, t in enumerate(grid)]
+                )
+                max_error(f"{name} seed", rows[i, 0, 1:], modes[0], 1e-12)
+                error = np.max(np.abs(rows[i, :, 1:] - modes), axis=0)
+                if not np.all(error <= plan.host_atol):
+                    raise ValueError(f"{root}, z={z}: {name} free-chain check failed: {error}")
+                residuals[name] = np.maximum(residuals[name], error)
+                traces[name] = modes[indices]
+            pairs.append(full[i, indices, 1:] - clean[i, indices, 1:])
+            exact.append(traces["SIAM"] - traces["CLEAN"])
+        native, chain = np.mean(pairs, axis=0), np.mean(exact, axis=0)
+        atol = (2e-3, 3e-4) if case.name == "coarse" else (3e-4, 5e-5)
+        errors = {
+            key: max_error(f"{case.name} {key}", native[:, j], target[:, j], atol[j])
+            for j, key in enumerate(OBSERVABLES)
+        }
+        report["series"][case.name] = {
+            "Lambda": case.Lambda,
+            "keep": case.keep,
+            "Nmax": nmax,
+            "target_beta": case.target_beta,
+            "max_shell_error": {s: dict(zip(("S", "Tchi"), v)) for s, v in residuals.items()},
+            "nrg": dict(zip(OBSERVABLES, native.T.tolist())),
+            "untruncated": dict(zip(OBSERVABLES, chain.T.tolist())),
+            "max_truncation_shift": dict(zip(OBSERVABLES, np.max(np.abs(native - chain), axis=0))),
+            "max_abs_error": errors,
+            "continuum_atol": dict(zip(OBSERVABLES, atol)),
+        }
+    return report
 
 
 def _subtract(model, case, evidence):

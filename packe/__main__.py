@@ -10,12 +10,13 @@ from pathlib import Path
 
 import numpy as np
 
-from . import continuum, holstein, hund, junction, nrg, siam, triqs
+from . import continuum, holstein, hund, junction, nrg, pseudogap, siam, triqs
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
     SOLVER_ATOL,
     Continuum,
+    Pseudogap,
     generate,
     load_problem,
     max_error,
@@ -26,17 +27,25 @@ from .reference import (
 def compare_table(path, data, atol):
     if not math.isfinite(atol) or atol < 0:
         raise ValueError("atol must be finite and nonnegative")
-    if "thermo/T" in data:
-        T, S, Tchi = np.loadtxt(path, ndmin=2).T
+    rows = np.loadtxt(path, ndmin=2)
+    if "thermo/T" in data and rows.shape[1] == 3:
+        T, S, Tchi = rows.T
         continuum.check_temperatures(T, data["thermo/T"])
         for key, column in zip(continuum.OBSERVABLES, (S, Tchi)):
             error = max_error(key, column, data[f"thermo/{key}"], atol)
             print(f"{key}: max absolute error = {error:.6g} over {len(T)} temperatures")
         return
-    if "green/nambu" in data:
-        compare_junction(np.loadtxt(path, ndmin=2), data, atol)
+    if "spectral/A" in data and rows.shape[1] == 2:
+        omega, density = rows.T
+        max_error("omega", omega, data["spectral/omega"], GRID_ATOL)
+        error = max_error("spectral/A", density, data["spectral/A"], atol)
+        print(f"Per spin: max |delta A| = {error:.6g} over {len(omega)} energies")
         return
-    rows = np.loadtxt(path, ndmin=2)
+    if "green/nambu" in data:
+        compare_junction(rows, data, atol)
+        return
+    if "green/up" not in data:
+        raise ValueError("Expected three columns: T S_imp Tchi_imp")
     if "phonon/chi" in data and rows.shape[1] == 3:
         nu, real, imag = rows.T
         max_error("nu", nu, data["phonon/omega"], GRID_ATOL)
@@ -123,6 +132,8 @@ def check(problem, args):
             report["replay"] = continuum.reproduce(problem, path, args.jobs)
             error = max(report["replay"]["max_abs_error"].values())
             print(f"NRG Ljubljana: primary series reproduced, max absolute error {error:.6g}")
+    elif isinstance(problem.model, Pseudogap):
+        check_pseudogap(problem, args, data, report)
     else:
         check_discrete(problem, args, data, report)
     if args.report:
@@ -130,6 +141,28 @@ def check(problem, args):
         with args.report.open("x", encoding="utf-8") as output:
             json.dump(report, output, indent=2, allow_nan=False)
             output.write("\n")
+
+
+def check_pseudogap(problem, args, data, report):
+    print(f"{problem.id} r{problem.revision}: reproduced all {len(data)} datasets")
+    star = pseudogap.star(problem.model)
+    errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in star.items()}
+    report["star_max_abs_error"] = errors
+    print(
+        f"Bath quadrature: max |delta S_imp| = {errors['thermo/S_imp']:.6g}, "
+        f"max |delta Tchi_imp| = {errors['thermo/Tchi_imp']:.6g}, "
+        f"max |delta G| = {errors['green/up']:.6g}"
+    )
+    if args.nrg:
+        evidence, info = continuum.collect(problem, continuum.sweep(problem, args.jobs))
+        checks = continuum.compare_pseudogap(problem.model, data, evidence)
+        report["nrg"] = {**info, **checks}
+        for name, result in checks["series"].items():
+            errors = result["max_abs_error"]
+            print(
+                f"NRG Ljubljana ({name}): max |delta S_imp| = {errors['S_imp']:.6g}, "
+                f"max |delta Tchi_imp| = {errors['Tchi_imp']:.6g}"
+            )
 
 
 def check_discrete(problem, args, data, report):
@@ -201,7 +234,7 @@ def main():
     commands.add_parser("list", help="list available problems")
     build = commands.add_parser("generate", help="write a new HDF5 reference")
     build.add_argument("--output", type=Path, required=True, help="new file, never overwritten")
-    build.add_argument("--from-runs", type=Path, help="reuse a complete continuum NRG sweep")
+    build.add_argument("--from-runs", type=Path, help="reuse a full NRG sweep for siam-002 or kondo-001")
     test = commands.add_parser("verify", help="verify the reference and check selected solvers")
     test.add_argument("--nrg", action="store_true", help="run the native initializer and nrg from PATH")
     test.add_argument("--triqs", action="store_true", help="download and cache pinned TRIQS archives")
@@ -216,7 +249,8 @@ def main():
     compare.add_argument(
         "table",
         type=Path,
-        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001, holstein-001), "
+        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001, holstein-001, pseudogap-001), "
+        "omega A_per_spin (pseudogap-001), "
         "nu ReChi_X ImChi_X (holstein-001), "
         "omega then Re/Im pairs for 00, 01, 10, 11, up then down (hund-001), T S_imp Tchi_imp (continuum), "
         "or phi gap RePair ImPair current / phi omega ReG11 ImG11 ... ReG22 ImG22 (sc-001)",
@@ -240,7 +274,7 @@ def main():
                 continuum.generate(problem, args.output, work)
             else:
                 if args.from_runs:
-                    raise ValueError("--from-runs requires a continuum problem")
+                    raise ValueError("--from-runs applies only to siam-002 and kondo-001")
                 generate(problem, args.output)
             print(f"Wrote {args.output}")
         else:
