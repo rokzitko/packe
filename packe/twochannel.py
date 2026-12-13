@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import continuum, spectra, thermo
-from .chains import Chain, Series
+from .chains import TWISTS, Chain, Series
 from .reference import Dynamics, max_error
 
 
@@ -125,7 +125,27 @@ mtDoubletOp["O_f", {komutator[exchange, creation[f[0], UP]],
             report["max_estimated_abs_error"][f"resolved/{key}"] = error.max()
         report["max_eom_residual"] = float(np.max(abs(G - g - g**2 * T)))
         report["alpha"] = [0.30, 0.22, 0.40]
+        # Kept-state transport is a separate truncation diagnostic. It does
+        # not have the electron sum rule of the FDM spectral calculation.
+        report["shell_transport"] = self.shell_transport(native)
         return values, report
+
+    def shell_transport(self, native):
+        scales = {"electron": 2, "vertex": np.pi**2 * float(self.band.band.J) ** 2 / 2}
+        curves = {}
+        for case in self.cases:
+            data = {}
+            for name, key in zip(scales, ("X", "Y")):
+                traces = []
+                for z in TWISTS:
+                    indices, _ = case.schedule(self, z)
+                    gt = native[f"native/{case.name}/{z}/gt_{name}"]
+                    traces.append(scales[name] * gt[indices, 1])
+                data[f"transport/{key}"] = np.asarray(traces)
+            curves[case.name] = data
+        values, _ = spectra._sensitivity(curves, curves.pop("primary"))
+        values["transport/T"] = 10.0 ** (-0.5 * np.asarray(self.temperature_indices))
+        return {key: value.tolist() for key, value in values.items()}
 
     def unit(self, key):
         if key.endswith(("/energy_grid", "/T_matrix", "/T_matrix_eom")):

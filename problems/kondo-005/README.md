@@ -30,6 +30,17 @@ gives 0.818. The accurate integrated weight does not ensure the correct
 low-energy line shape. Use the [unbroadened thermal averages](../kondo-002/#boundary-condition)
 for the half-unitary limit. None of these curves is normalized to that limit.
 
+The [verification report](validation.json) also reduces the `specgt`
+tables on the same 18 physical temperatures as `kondo-002`. These sums
+use **kept states**, independently of the FDM spectral calculation.
+At $T/D=10^{-9}$ the primary values are $\overline X=0.472\pm0.101$ and
+$\overline Y=0.467\pm0.066$. On the finer mesh they fall to 0.379 and
+0.410. The cold sum of 0.939 on the primary mesh exposes truncation
+effects despite the FDM sum rule. Both curves agree with `kondo-002` at
+all 18 points within the sums of the two sensitivity estimates. The
+`study.shell_transport` arrays are diagnostics, with the matched-pair
+spread and mesh and retention shifts; no separate window variation was made.
+
 ## Calculation
 
 The [driver](../../packe/twochannel.py) uses NRG Ljubljana with `ISO`

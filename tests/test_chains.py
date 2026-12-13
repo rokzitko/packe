@@ -83,7 +83,8 @@ class Valence(unittest.TestCase):
 
 class Screening(unittest.TestCase):
     def test_two_channel_patching_and_fdm(self):
-        x = data("kondo-005")
+        fdm = load_problem(PROBLEMS / "kondo-005")
+        x, report, _ = sweep.verify(fdm, fdm.directory / "reference.h5")
         p = load_problem(PROBLEMS / "kondo-002")
         patched = spectra.verify(p, p.directory / "reference.h5")[0]
         np.testing.assert_array_equal(x["spectral/omega"], patched["spectral/omega"])
@@ -93,6 +94,13 @@ class Screening(unittest.TestCase):
         self.assertTrue(np.all(x["resolved/T_matrix"].imag < 0))
         self.assertLess(x["uncertainty/spectral/Y"][-1], 0.01)
         self.assertGreater(x["uncertainty/spectral/Y"][0], patched["uncertainty/spectral/Y"][0])
+        thermal = {k: np.asarray(v) for k, v in report["shell_transport"].items()}
+        np.testing.assert_array_equal(thermal["transport/T"], patched["transport/T"])
+        for key in ("transport/X", "transport/Y"):
+            u = "uncertainty/" + key
+            self.assertTrue(np.all(abs(thermal[key] - patched[key]) <= thermal[u] + patched[u]))
+        # The integrated FDM sum alone cannot detect this low-energy weight loss.
+        self.assertLess(thermal["transport/X"][-1] + thermal["transport/Y"][-1], 0.95)
 
     def test_seed_multiplets(self):
         for name, s in (("kondo-003", 0.5), ("kondo-004", 1)):
