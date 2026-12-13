@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import continuum, nrg, triqs
+from . import continuum, junction, nrg, siam, triqs
 from .reference import (
     GRID_ATOL,
     PROBLEMS,
@@ -33,6 +33,9 @@ def compare_table(path, data, atol):
             error = max_error(key, column, data[f"thermo/{key}"], atol)
             print(f"{key}: max absolute error = {error:.6g} over {len(T)} temperatures")
         return
+    if "green/nambu" in data:
+        compare_junction(np.loadtxt(path, ndmin=2), data, atol)
+        return
     omega, ru, iu, rd, idn = np.loadtxt(path, ndmin=2).T
     # Accept the full mesh or its complete positive half, with no interpolation.
     start = len(data["green/omega"]) // 2 if np.all(omega > 0) else 0
@@ -42,11 +45,36 @@ def compare_table(path, data, atol):
         print(f"{spin}: max |delta G| = {error:.6g} over {len(omega)} frequencies")
 
 
+def compare_junction(rows, data, atol):
+    phases = data["phase/phi"]
+    if rows.shape[1] == 5:
+        phi, gap, real, imag, current = rows.T
+        max_error("phi", phi, phases, GRID_ATOL)
+        for key, values in (
+            ("levels/gap", gap),
+            ("local/pair", real + 1j * imag),
+            ("local/current", current),
+        ):
+            error = max_error(key, values, data[key], atol)
+            print(f"{key}: max absolute error = {error:.6g} over {len(phases)} phases")
+        return
+    if rows.shape[1] != 10:
+        raise ValueError("Expected 5 columns for static junction data or 10 for the Nambu matrix")
+    omega = data["green/omega"]
+    start = len(omega) // 2 if np.all(rows[:, 1] > 0) else 0
+    omega = omega[start:]
+    max_error("phi", rows[:, 0], np.repeat(phases, len(omega)), GRID_ATOL)
+    max_error("omega", rows[:, 1], np.tile(omega, len(phases)), GRID_ATOL)
+    values = (rows[:, 2::2] + 1j * rows[:, 3::2]).reshape(len(phases), len(omega), 2, 2)
+    error = max_error("green/nambu", values, data["green/nambu"][:, start:], atol)
+    print(f"Nambu: max |delta G| = {error:.6g} over {len(phases)} phases and {len(omega)} frequencies")
+
+
 def check(problem, args):
     path = args.reference or problem.directory / "reference.h5"
+    if args.command == "verify" and args.triqs and not isinstance(problem.model, siam.Star):
+        raise ValueError(f"{problem.id} has no associated TRIQS archive")
     if isinstance(problem.model, Continuum):
-        if args.command == "verify" and args.triqs:
-            raise ValueError(f"{problem.id} has no associated TRIQS archive")
         data, study, info = continuum.verify(problem, path)
         report = {"nrg": info, "study": study}
     else:
@@ -89,17 +117,31 @@ def check(problem, args):
 
 def check_discrete(problem, args, data, report):
     print(f"{problem.id} r{problem.revision}: reproduced all {len(data)} datasets")
+    superconducting = isinstance(problem.model, junction.Junction)
+    if superconducting:
+        ed = junction.diagonalize(problem.model)
+        errors = {k: max_error(k, v, data[k], SOLVER_ATOL) for k, v in ed.items()}
+        report["ed_max_abs_error"] = errors
+        count = len(data["phase/phi"])
+        print(f"Fock-space ED: {count} phases, max |delta G| = {errors['green/nambu']:.6g}")
     work = Path("runs") / problem.id
     if args.nrg:
         work.mkdir(parents=True, exist_ok=True)
         directory = Path(tempfile.mkdtemp(prefix="nrg-", dir=work))
         print(f"NRG Ljubljana inputs, logs and outputs: {directory}", flush=True)
-        result = nrg.run(problem.model, data, directory)
+        run = nrg.run_junction if superconducting else nrg.run
+        result = run(problem.model, data, directory)
         report["nrg"] = result
         errors = result["max_abs_error"]
+        if superconducting:
+            count = f"{result['runs']} phases"
+            green_error = errors["green/nambu"]
+        else:
+            count = f"{result['states']} states"
+            green_error = max(errors["green/up"], errors["green/down"])
         print(
-            f"NRG Ljubljana: {result['states']} states, max |delta E| = {errors['levels/energy']:.6g}, "
-            f"max |delta G| = {max(errors['green/up'], errors['green/down']):.6g}"
+            f"NRG Ljubljana: {count}, max |delta E| = {errors['levels/energy']:.6g}, "
+            f"max |delta G| = {green_error:.6g}"
         )
     if args.triqs:
         report["triqs"] = triqs.compare(problem, data, work / "triqs")
@@ -123,7 +165,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     entries = {p.parent.name: p.parent for p in sorted(PROBLEMS.glob("*/problem.yaml"))}
     commands.add_parser("list", help="list available problems")
-    build = commands.add_parser("generate", help="write a new HDF5 reference using ED or NRG Ljubljana")
+    build = commands.add_parser("generate", help="write a new HDF5 reference")
     build.add_argument("--output", type=Path, required=True, help="new file, never overwritten")
     build.add_argument("--from-runs", type=Path, help="reuse a complete continuum NRG sweep")
     test = commands.add_parser("verify", help="verify the reference and check selected solvers")
@@ -140,7 +182,8 @@ def main():
     compare.add_argument(
         "table",
         type=Path,
-        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001) or T S_imp Tchi_imp (continuum)",
+        help="columns: omega ReG_up ImG_up ReG_down ImG_down (siam-001), T S_imp Tchi_imp (continuum), "
+        "or phi gap RePair ImPair current / phi omega ReG11 ImG11 ... ReG22 ImG22 (sc-001)",
     )
     compare.add_argument("--atol", type=float, default=SOLVER_ATOL, help="absolute tolerance for values")
     for command in (test, compare):

@@ -1,4 +1,4 @@
-"""Run native NRG Ljubljana and check the untruncated two-site bath."""
+"""Run native NRG Ljubljana and check untruncated finite systems."""
 
 import math
 import os
@@ -48,12 +48,22 @@ data_has_rescaled_energies=false
 absolute=true
 ops=I A_d n_d n_d_up n_d_down n_d_ud
 specd=A_d-A_d-u A_d-A_d-d
-keep=64
+"""
+    return {
+        "param": param + _fdm_parameters(model, "dsyevd"),
+        "theta.dat": f"{theta:.17g}\n",
+        "xi.dat": f"{hopping:.17g}\n0\n",
+        "zeta.dat": "".join(f"{e:.17g}\n" for e in onsite),
+    }
+
+
+def _fdm_parameters(model, diag):
+    return f"""keep=64
 keepenergy=-1
 keepmin=0
 safeguard=0
 fixeps=0
-diag=dsyevd
+diag={diag}
 diagratio=1
 diag_mode=serial
 strategy=all
@@ -80,12 +90,6 @@ prec_td=17
 width_custom=25
 width_td=25
 """
-    return {
-        "param": param,
-        "theta.dat": f"{theta:.17g}\n",
-        "xi.dat": f"{hopping:.17g}\n0\n",
-        "zeta.dat": "".join(f"{e:.17g}\n" for e in onsite),
-    }
 
 
 def _levels(directory, reference):
@@ -209,3 +213,139 @@ def execute(inputs, directory, initializer=("nrginit++",), *, timeout=600):
 def run(model, reference, directory):
     provenance = execute(_inputs(model), directory)
     return {**provenance, **compare(model, reference, directory)}
+
+
+def _junction_inputs(model, j):
+    # The solver needs one iteration. Both auxiliary orbitals have H=0 and
+    # are decoupled from the dot; their partition function is exactly 16.
+    param = f"""[extra]
+eps={model.epsilon_d}
+U={model.U}
+left={model.Gamma_L}
+right={model.Gamma_R}
+phi=!{j}*Pi/{model.phase_steps}
+
+[param]
+model=atom.m
+symtype=SPSU2
+band=manual
+tri=manual_nambu_new
+bandrescale=1
+Lambda=2
+Ninit=0
+Nmax=1
+data_has_rescaled_energies=false
+absolute=true
+options=COMPLEX
+ops=I A_d Ac_d n_d n_d_ud Ix_d Iy_d
+specd=A_d-A_d A_d-Ac_d Ac_d-A_d Ac_d-Ac_d
+reim=true
+"""
+    return {
+        "param": param + _fdm_parameters(model, "zheev"),
+        "atom.m": """def1ch[1];
+hpair = (left + right Exp[I phi]) isospinplus[d[]];
+H = eps number[d[]] + U hubbard[d[]] - hpair - conj[hpair];
+""",
+        "theta.dat": "0\n",
+        "xi.dat": "0\n0\n",
+        "zeta.dat": "0\n0\n",
+        "scdelta.dat": "0\n0\n",
+        "sckappa.dat": "0\n0\n",
+    }
+
+
+def _junction_levels(directory, energies):
+    # The two spectator sites carry 5 singlets, 4 doublets and 1 triplet.
+    # Coupling them to the dot doublet gives multiplicities 4, 6, 4, 1.
+    lower, odd, _, upper = energies
+    sectors = {}
+    for spin, (ns, nd) in enumerate(((5, 4), (4, 6), (1, 4), (0, 1)), 1):
+        levels = sorted([lower, upper] * ns + [odd] * nd)
+        sectors[spin] = levels
+    expected = ["Iteration 0", "len_dm=4"]
+    expected.extend(f"I={s} kept={len(v)} total={len(v)}" for s, v in sectors.items())
+    if (directory / "subspaces.dat").read_text().strip().splitlines() != expected:
+        raise ValueError(f"{directory}: incomplete or truncated SPSU2 sectors")
+    levels = {}
+    for line in (directory / "report.nrg").read_text().splitlines():
+        if line.startswith("I="):
+            match = re.match(r"I=(\d+)\s+n=(\d+)\s+E=(\S+)", line)
+            if not match or (int(match[1]), int(match[2])) in levels:
+                raise ValueError(f"Bad or duplicate SPSU2 energy record: {line}")
+            levels[int(match[1]), int(match[2])] = float(match[3])
+    target = {(s, i): e for s, values in sectors.items() for i, e in enumerate(values)}
+    if levels.keys() != target.keys():
+        raise ValueError(f"{directory}: incomplete SPSU2 spectrum")
+    return max_error("levels/energy", [levels[k] for k in target], list(target.values()), SOLVER_ATOL)
+
+
+def _junction_values(model, j, directory, omega):
+    thermo = _row(directory / "tdfdm", ["T", "E_fdm", "C_fdm", "F_fdm", "S_fdm"])
+    local = _row(directory / "customfdm", ["T", "I", "n_d", "n_d_ud", "Ix_d", "Iy_d"])
+    T = 1 / float(model.beta)
+    for row in (thermo, local):
+        max_error("T", row["T"], T, GRID_ATOL)
+    max_error("identity", local["I"], 1, SOLVER_ATOL)
+    pair = local["Ix_d"] - 1j * local["Iy_d"]
+    right = float(model.Gamma_R) * np.exp(1j * np.pi * j / model.phase_steps)
+    values = {
+        "thermo/E": thermo["E_fdm"],
+        "thermo/F": thermo["F_fdm"] + T * math.log(16),
+        "thermo/S": thermo["S_fdm"] - math.log(16),
+        "thermo/C": thermo["C_fdm"],
+        "local/n_d": local["n_d"],
+        "local/double": local["n_d_ud"],
+        "local/pair": pair,
+        "local/current": 4 * (right * pair.conjugate()).imag,
+    }
+    # Ac_d is -d_down in the spin-up creation branch. The first operator
+    # is conjugated, so A_d-Ac_d is -G_12, not -G_21.
+    ops = ("A_d", "Ac_d")
+    green = np.empty((len(omega), 2, 2), complex)
+    for a, first in enumerate(ops):
+        for b, second in enumerate(ops):
+            path = directory / f"spec_FDMmats_dens_{first}-{second}.dat"
+            w, real, imag = np.loadtxt(path, ndmin=2).T
+            max_error("omega", w, omega, GRID_ATOL)
+            green[:, a, b] = (1 if a == b else -1) * (real + 1j * imag)
+    values["green/nambu"] = green
+    return values
+
+
+def run_junction(model, reference, directory):
+    """Compare every phase, including the zero-energy transition, without binning."""
+    errors = defaultdict(float)
+    hashes = {}
+    for j in range(model.phase_steps + 1):
+        work = directory / str(j)
+        work.mkdir()
+        info = execute(_junction_inputs(model, j), work)
+        for tool in info["versions"]:
+            if "WARNING:" in (work / f"{tool}.log").read_text():
+                raise ValueError(f"{work}: check warnings in {tool}.log")
+        inputs = info.pop("input_sha256")
+        hashes[f"{j}/param"] = inputs.pop("param")
+        if j == 0:
+            provenance = info
+            common = inputs
+        elif info != provenance or inputs != common:
+            raise ValueError(f"{work}: inconsistent solver or shared inputs")
+        error = _junction_levels(work, reference["levels/energy"][j])
+        errors["levels/energy"] = max(errors["levels/energy"], error)
+        values = _junction_values(model, j, work, reference["green/omega"][model.n_iw :])
+        for key, actual in values.items():
+            target = reference[key][j]
+            if key == "green/nambu":
+                target = target[model.n_iw :]
+            error = max_error(f"phase {j}: {key}", actual, target, SOLVER_ATOL)
+            errors[key] = max(errors[key], error)
+    return {
+        **provenance,
+        "input_sha256": {**common, **hashes},
+        "runs": model.phase_steps + 1,
+        "states_per_run": 64,
+        "spectator_degeneracy": 16,
+        "frequencies_per_phase": model.n_iw,
+        "max_abs_error": dict(errors),
+    }

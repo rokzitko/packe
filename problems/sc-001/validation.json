@@ -1,0 +1,59 @@
+{
+  "id": "sc-001",
+  "revision": 1,
+  "problem_sha256": "b0fd4477431187d1aa756740cf46935f408add07b85cc44bf0b639dec54ca99a",
+  "reference_sha256": "996afb455281a5ec7eccffab3c650b6785d9de622b02de69f7e8399cad3f195f",
+  "datasets_reproduced": 18,
+  "solver_atol": 1e-12,
+  "grid_atol": 1e-13,
+  "ed_max_abs_error": {
+    "levels/energy": 1.1102230246251565e-16,
+    "levels/probability": 1.6653345369377348e-16,
+    "levels/gap": 6.938893903907228e-17,
+    "local/n_d": 2.220446049250313e-16,
+    "local/double": 8.326672684688674e-17,
+    "local/pair": 1.6711069443220836e-16,
+    "local/current": 8.326672684688674e-17,
+    "spectral/omega": 2.220446049250313e-16,
+    "spectral/weight": 3.3306690738754696e-16,
+    "green/nambu": 3.116544544127953e-15
+  },
+  "nrg": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "input_sha256": {
+      "atom.m": "22e0c1e6cd5eca131e161573f701d1dd31ee009b0dda20d22ca5df1659ccad0e",
+      "theta.dat": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "xi.dat": "52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262",
+      "zeta.dat": "52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262",
+      "scdelta.dat": "52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262",
+      "sckappa.dat": "52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262",
+      "0/param": "7cb5c04f6d5fba242f5bbb2fb32827de10c0efffdbd4f5094df801061a1ca566",
+      "1/param": "22293df8bc0d367500b2418f4da1d6c4ba2c064185275358e36a3736244fcd5b",
+      "2/param": "09372e19faefb14c28457bde350b4ddd1357ed4c7c7e662eae6165bb2a8a27bb",
+      "3/param": "9fad4994fdce3732d9756f56b80e47ab2202289703a080c127e181de42b8e898",
+      "4/param": "d47eb8124b819b6fd91a0e2a61440e7d316f17c9cd08a4eab967d03bfeb8e7d7",
+      "5/param": "e14c300aeccde67ffee0e09f3cd59509dd16d2712a1881e81b78563a34789f25",
+      "6/param": "3a480b75f9978b47788b4055ec902c5b9ddbd1cfd79b04de8ac25d034496ec87"
+    },
+    "runs": 7,
+    "states_per_run": 64,
+    "spectator_degeneracy": 16,
+    "frequencies_per_phase": 50,
+    "max_abs_error": {
+      "levels/energy": 3.3306690738754696e-16,
+      "thermo/E": 2.7755575615628914e-17,
+      "thermo/F": 8.326672684688674e-17,
+      "thermo/S": 1.2212453270876722e-15,
+      "thermo/C": 2.220446049250313e-16,
+      "local/n_d": 2.220446049250313e-16,
+      "local/double": 1.1102230246251565e-16,
+      "local/pair": 1.9279638981753175e-16,
+      "local/current": 1.5265566588595902e-16,
+      "green/nambu": 2.3603665272841412e-15
+    }
+  }
+}

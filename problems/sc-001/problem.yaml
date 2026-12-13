@@ -1,0 +1,24 @@
+id: sc-001
+revision: 1
+title: Josephson current and Andreev levels of a superconducting Anderson atom
+model: siam-junction-atomic/v1
+energy_unit: E_star
+
+# Infinite lead gaps after the wide-band limit. No normal lead or magnetic field.
+# K = epsilon_d n + U n_up n_down - (eta d_up^dagger d_down^dagger + h.c.).
+# eta = Gamma_L + Gamma_R exp(i phi); phi = j pi / phase_steps, j=0,...,phase_steps.
+parameters:
+  epsilon_d: -0.2
+  U: 1
+  Gamma_L: 0.32
+  Gamma_R: 0.24
+  phase_steps: 6
+  beta: 20
+  n_iw: 50
+
+source:
+  atomic_limit_doi: 10.1103/PhysRevB.79.224521
+  asymmetric_junction_doi: 10.1103/PhysRevB.87.075432
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693
+  file: docs/docs/howto-superconducting.md

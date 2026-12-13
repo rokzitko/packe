@@ -13,7 +13,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import siam
+from . import junction, siam
 
 PROBLEMS = Path(__file__).resolve().parents[1] / "problems"
 PRECISIONS = (40, 80)
@@ -89,7 +89,7 @@ class Problem:
     revision: int
     title: str
     specification: str
-    model: siam.Star | Continuum
+    model: siam.Star | junction.Junction | Continuum
 
     @property
     def id(self):
@@ -110,6 +110,9 @@ def load_problem(directory):
     if spec["model"] in continuum and spec["energy_unit"] == "D":
         model = continuum[spec["model"]].from_parameters(spec["parameters"])
         return Problem(directory, int(spec["revision"]), spec["title"], text, model)
+    if spec["model"] == "siam-junction-atomic/v1" and spec["energy_unit"] == "E_star":
+        model = junction.Junction.from_parameters(spec["parameters"])
+        return Problem(directory, int(spec["revision"]), spec["title"], text, model)
     if spec["model"] != "siam-star-2/v1" or spec["energy_unit"] != "E_star":
         raise ValueError("Unsupported model or energy unit")
     p = spec["parameters"]
@@ -124,22 +127,39 @@ def load_problem(directory):
 
 
 def _unit(key):
-    if key in ("levels/energy", "thermo/E", "thermo/F") or key.endswith("/omega"):
+    energies = ("levels/energy", "levels/gap", "phase/eta", "thermo/E", "thermo/F")
+    if key in energies or key.endswith("/omega"):
         return "E_star"
-    if key in ("green/up", "green/down"):
+    if key in ("green/up", "green/down", "green/nambu"):
         return "1/E_star"
+    if key == "phase/phi":
+        return "rad"
+    if key == "local/current":
+        return "e*E_star/hbar"
     return "1"
+
+
+def _solver(model):
+    return junction if isinstance(model, junction.Junction) else siam
 
 
 def _evaluate(model):
     """Estimate precision sensitivity before rounding, then require identical binary64 results."""
-    low, high = (siam.solve(model, d) for d in PRECISIONS)
+    low, high = (_solver(model).solve(model, d) for d in PRECISIONS)
     values, changes = {}, {}
+    complex_data = (
+        "green/up",
+        "green/down",
+        "green/nambu",
+        "phase/eta",
+        "local/pair",
+        "spectral/weight",
+    )
     with mp.workdps(PRECISIONS[1]):
         for key, raw in high.items():
             if key in ("green/index", "levels/N_up", "levels/N_down"):
                 dtype = np.int32
-            elif key in ("green/up", "green/down"):
+            elif key in complex_data:
                 dtype = np.complex128
             else:
                 dtype = np.float64
@@ -162,13 +182,16 @@ def _estimate(value):
 
 
 def _identity(problem):
+    method = "full ED (star basis)"
+    if isinstance(problem.model, junction.Junction):
+        method = "analytic (superconducting atom)"
     return {
         "format": FORMAT,
         "id": problem.id,
         "revision": problem.revision,
         "problem_yaml": problem.specification,
         "problem_sha256": problem.digest,
-        "method": "full ED (star basis)",
+        "method": method,
         "decimal_digits": PRECISIONS,
     }
 
@@ -178,7 +201,8 @@ def generate(problem, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with h5py.File(destination, "x") as archive:
         archive.attrs.update(_identity(problem))
-        archive.attrs["solver_sha256"] = sha256(Path(siam.__file__).read_bytes()).hexdigest()
+        source = Path(_solver(problem.model).__file__)
+        archive.attrs["solver_sha256"] = sha256(source.read_bytes()).hexdigest()
         archive.attrs["python"] = platform.python_version()
         archive.attrs["numpy"] = np.__version__
         archive.attrs["h5py"] = h5py.__version__

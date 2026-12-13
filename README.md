@@ -11,13 +11,16 @@ estimates and executable checks. The model definition is independent of the solv
 | [siam-001](problems/siam-001/) | 1 | Anderson impurity in a local field, two discrete bath levels | Full diagonalization, checked with NRG Ljubljana and TRIQS archives |
 | [siam-002](problems/siam-002/) | 1 | Symmetric Anderson impurity, flat band of finite width | NRG Ljubljana impurity thermodynamics with a convergence study |
 | [kondo-001](problems/kondo-001/) | 1 | Spin-$1/2$ Kondo impurity, two identical flat bands | NRG Ljubljana thermodynamics and a boundary-CFT entropy check |
+| [sc-001](problems/sc-001/) | 1 | Anderson impurity between two superconductors, infinite-gap limit | Analytic Josephson current and Nambu spectra, checked by ED and NRG Ljubljana |
 
-All three entries are candidates for scientific review. The [finite-bath data](problems/siam-001/reference.h5)
+All four entries are candidates for scientific review. The [finite-bath data](problems/siam-001/reference.h5)
 contain all 64 many-body energies, thermodynamics, occupations, spectral weights
 and Matsubara Green functions. The continuum entries follow the entropy and
 uniform spin susceptibility through [screening](problems/siam-002/) and
 [overscreening](problems/kondo-001/). They include the underlying shell data
-and sensitivity to numerical settings.
+and sensitivity to numerical settings. The [superconducting atom](problems/sc-001/)
+has a singlet–doublet crossing at phase difference $\pi/2$, with a spectral
+line at exactly zero energy.
 
 ## Reproduce the reference
 
@@ -31,6 +34,7 @@ python -m packe list
 python -m packe verify siam-001
 python -m packe verify siam-002
 python -m packe verify kondo-001
+python -m packe verify sc-001
 python -m unittest discover -s tests -v
 ```
 
@@ -41,6 +45,8 @@ Wilson chains, checks the interacting seed and free host, then repeats the
 subtractions, twist averages and uncertainty calculation from archived NRG data.
 For `kondo-001` it also diagonalizes the 512-state first extension and compares
 the low-temperature impurity entropy with $\tfrac12\ln 2$.
+For `sc-001` it evaluates the analytic solution at two precisions and checks
+the spectral weights and Green functions by independent diagonalization.
 
 To generate a separate copy of the exact-diagonalization reference and verify it:
 
@@ -91,6 +97,13 @@ python -m packe verify kondo-001 --nrg --jobs 4
 python -m packe generate kondo-001 --jobs 4 --output runs/kondo-001.h5
 ```
 
+For `sc-001`, use `nrginit++` and `nrg` with `SYM_MORE=ON` for the
+[seven untruncated calculations](problems/sc-001/#reproduction) in complex arithmetic.
+
+```sh
+python -m packe verify sc-001 --nrg
+```
+
 ## Check another solver
 
 For `siam-001`, supply a whitespace-separated text file with five columns:
@@ -121,6 +134,15 @@ pointwise NRG uncertainty estimates are available separately in the HDF5 file.
 ```sh
 python -m packe compare siam-002 thermodynamics.dat --atol 1e-3
 python -m packe compare kondo-001 two-channel.dat --atol 3e-3
+```
+
+For [sc-001](problems/sc-001/#comparing-another-solver), supply either the
+signed singlet–doublet splitting, pair amplitude and current at all seven
+phases, or all four Nambu components on the Matsubara grid:
+
+```sh
+python -m packe compare sc-001 junction.dat --atol 1e-10
+python -m packe compare sc-001 nambu.dat --atol 1e-10
 ```
 
 ## Reference policy
