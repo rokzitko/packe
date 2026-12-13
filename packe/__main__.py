@@ -306,11 +306,11 @@ def check(problem, args):
     if (
         args.command == "verify"
         and (args.triqs or args.cthyb_file)
-        and not isinstance(problem.model, (siam.Star, hund.Dimer, soc.SpinOrbit, chains.Anderson))
+        and not isinstance(problem.model, (siam.Star, hund.Dimer, soc.SpinOrbit, *cthyb.MODELS))
     ):
         raise ValueError(f"{problem.id} has no associated TRIQS archive")
-    if args.command == "verify" and args.cthyb_file and not isinstance(problem.model, chains.Anderson):
-        raise ValueError("--cthyb-file requires siam-004, siam-005 or siam-006")
+    if args.command == "verify" and args.cthyb_file and not isinstance(problem.model, cthyb.MODELS):
+        raise ValueError("--cthyb-file requires siam-004, siam-005, siam-006 or hund-002")
     method = native_method(problem.model)
     if method:
         data, study, info = method.verify(problem, path)

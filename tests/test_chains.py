@@ -72,6 +72,25 @@ class Valence(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "replicas"):
                 cthyb.compare(p, target, copy)
 
+    def test_cthyb_hund_alignment_and_spin_symmetry(self):
+        p = load_problem(PROBLEMS / "hund-002")
+        path = p.directory / "cthyb.json"
+        target = data(p.id)
+        checks = cthyb.compare(p, target, path)["checks"]
+        self.assertEqual(len(checks), 4)
+        for corr, symmetry in zip(checks[::2], checks[1::2]):
+            self.assertGreater(corr["mean"], 0.13)
+            self.assertEqual(symmetry["delta"], symmetry["mean"])
+            self.assertEqual(symmetry["u"], 0)
+        with tempfile.TemporaryDirectory() as work:
+            copy = Path(work) / "anisotropic.json"
+            record = json.loads(path.read_text())
+            for sample in record["batches"][0]["samples"]:
+                sample["values"][1] += 0.05
+            copy.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "spin_anisotropy"):
+                cthyb.compare(p, target, copy)
+
     def test_gate_and_polarization(self):
         a, b, field = (data(f"siam-00{i}") for i in (4, 5, 6))
         self.assertTrue(np.all(a["local/n_d"] > b["local/n_d"]))

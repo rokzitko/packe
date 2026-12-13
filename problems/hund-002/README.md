@@ -46,6 +46,11 @@ resolve this second drop, but not a precise second Kondo temperature.
 Positive Hund alignment persists as the residual moment is screened.
 Neither thermodynamic residual is resolved at the two lowest temperatures.
 
+The [independent CT-HYB calculation](../CTHYB.md) checks the spin
+correlation at $T/D=10^{-2}$ and $10^{-2.5}$. The differences from NRG
+are 1.64 and 0.53 Monte Carlo standard errors, respectively. Use
+`python -m packe verify hund-002 --triqs` to check the [32 replicas](cthyb.json).
+
 ## Calculation
 
 The [driver](../../packe/multiorbital.py) uses NRG Ljubljana with `ISO`
