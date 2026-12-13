@@ -31,10 +31,24 @@ GROUPS = {
     "self_energy": "Self-energy",
     "spectral": "Spectra",
     "spin": "Spin response",
+    "susceptibility": "Susceptibility",
+    "t_matrix": "T-matrix",
     "thermo": "Thermodynamics",
     "transport": "Thermal scattering",
     "work": "Work statistics",
 }
+
+
+def groups_for(observables):
+    """Include physical quantities that occur under several HDF5 groups."""
+    groups = {key.split("/")[0] for key in observables}
+    if "spectral/Sigma" in observables or "resolved/Sigma" in observables:
+        groups.add("self_energy")
+    if "spectral/Y" in observables or "resolved/T_matrix" in observables:
+        groups.add("t_matrix")
+    if any("chi" in key.lower() for key in observables):
+        groups.add("susceptibility")
+    return sorted(groups)
 
 
 def markdown(path, math_option):
@@ -142,12 +156,12 @@ def index(records):
     rows = []
     for record in records:
         name, obs = record["id"], record["observables"]
-        groups = sorted({key.split("/")[0] for key in obs})
+        groups = groups_for(obs)
         labels = " · ".join(GROUPS[key] for key in groups)
         method = "NRG Ljubljana" if record["method"].startswith("NRG") else "Exact / analytic"
         params = record["parameters"]
         terms = " ".join(
-            [record["model"], *obs, *(f"{k}={v}" for k, v in params.items())]
+            [record["model"], record["method"], *obs, *(f"{k}={v}" for k, v in params.items())]
             + [s["note"] + " " + " ".join(s["checks"]) for s in review.sections(record)]
         )
         link = f"problems/{name}/index.html"
@@ -163,7 +177,7 @@ def index(records):
     return f"""<div class="catalogue"><div class="intro">
 <p class="eyebrow">Reference library &nbsp; / &nbsp; Candidate edition</p>
 <h1>Quantum impurity problems</h1>
-<p>{len(records)} models and parameter sets · {total} observables ·
+<p>{len(records)} models and parameter sets · {total} observable datasets ·
 <a href="README.html">Methods and verification</a></p></div>
 <form role="search" id="search">
 <label>Search<input type="search" id="query" placeholder="Model, observable, U=0.1, CT-HYB…"></label>

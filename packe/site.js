@@ -12,7 +12,8 @@ if (form) {
   const group = document.getElementById("group");
   const matches = document.getElementById("matches");
   const normalize = s => s.toLowerCase().replaceAll("γ", "gamma").replaceAll("ω", "omega")
-    .replaceAll("χ", "chi").replaceAll("σ", "sigma").replaceAll("δ", "delta");
+    .replaceAll("χ", "chi").replaceAll("σ", "sigma").replaceAll("δ", "delta")
+    .replace(/[‐‑–—_]/g, "-");
   const rows = [...document.querySelectorAll("#results li")].map(row => ({
     row,
     groups: row.dataset.groups.split(" "),
