@@ -208,7 +208,7 @@ class Problem:
 
 
 def load_problem(directory):
-    from . import bethe, chains, critical, transitions, twochannel, vibronic
+    from . import bethe, chains, critical, multiorbital, transitions, twochannel, vibronic
 
     text = (directory / "problem.yaml").read_text(encoding="utf-8")
     # BaseLoader preserves the decimal literals, including the field and temperature.
@@ -220,6 +220,7 @@ def load_problem(directory):
         "siam-flat-local/v1": chains.Anderson,
         "siam-wide-band/v1": bethe.WideBand,
         "siam-bcs/v1": transitions.Superconductor,
+        "hund-flat-2ch/v1": multiorbital.Hund,
         "siam-wilson-2/v1": wilson.Wilson,
         "anderson-holstein-flat/v1": vibronic.Phonon,
         "kondo-flat-2ch/v1": TwoChannelKondo,

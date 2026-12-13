@@ -82,6 +82,41 @@ class Valence(unittest.TestCase):
 
 
 class Screening(unittest.TestCase):
+    def test_isolated_hund_multiplets(self):
+        # With one electron on each orbital the charging terms vanish.
+        # Each local multiplet has 16 spectator bath states.
+        m = load_problem(PROBLEMS / "hund-002").model
+        h, _, dot = m.seed_matrix
+        sector = [i for i in range(256) if i & 3 in (1, 2) and (i >> 2) & 3 in (1, 2)]
+        block = np.ix_(sector, sector)
+        expected = np.repeat([-0.75, 0.25], [16, 48])
+        np.testing.assert_allclose(np.linalg.eigvalsh(dot[block]), expected, atol=1e-15, rtol=0)
+        np.testing.assert_array_equal(h[block], -0.035 * dot[block])
+
+    def test_hund_screening_and_local_alignment(self):
+        x = data("hund-002")
+        # A spin-1/2 crossover precedes screening. Local alignment survives it.
+        index = np.argmin(abs(x["thermo/T"] - 10**-4.5))
+        for prefix in ("", "convergence/finer/", "convergence/fewer/", "convergence/window/"):
+            entropy, response, dot = (
+                x[prefix + k] for k in ("thermo/S_imp", "thermo/Tchi_imp", "local/spin_dot")
+            )
+            self.assertAlmostEqual(entropy[index], np.log(2), delta=0.05)
+            self.assertAlmostEqual(response[index], 0.25, delta=0.03)
+            self.assertLess(abs(entropy[-1]), 0.03)
+            self.assertLess(abs(response[-1]), 0.005)
+            self.assertTrue(0.14 < dot[-1] < 0.15)
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "table"
+            keys = ("thermo/T", "thermo/S_imp", "thermo/Tchi_imp", "local/spin_dot")
+            rows = np.column_stack([x[k] for k in keys])
+            np.savetxt(path, rows)
+            compare_table(path, x, 0)
+            rows[:, -1] *= -1
+            np.savetxt(path, rows)
+            with self.assertRaisesRegex(ValueError, "spin_dot"):
+                compare_table(path, x, 1e-8)
+
     def test_two_channel_patching_and_fdm(self):
         fdm = load_problem(PROBLEMS / "kondo-005")
         x, report, _ = sweep.verify(fdm, fdm.directory / "reference.h5")

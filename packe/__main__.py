@@ -106,9 +106,11 @@ def compare_table(path, data, atol):
         error = max_error("spectral/A", density, data["spectral/A"], atol)
         print(f"Per spin: max |delta A| = {error:.6g} over {len(omega)} energies")
         return
-    if "thermo/T" in data and "local/double" in data:
+    if "thermo/T" in data and ("local/double" in data or "local/spin_dot" in data):
         keys = ["thermo/S_imp", "thermo/Tchi_imp"]
-        if "local/n_ph" in data:
+        if "local/spin_dot" in data:
+            keys.append("local/spin_dot")
+        elif "local/n_ph" in data:
             keys.extend(("local/double", "local/n_ph", "local/charge_displacement"))
         else:
             keys.extend(("local/n_d", "local/double"))
@@ -594,6 +596,7 @@ def main():
         "T S_imp Tchi_imp X Y for kondo-003/004, "
         "T S_imp Tchi_imp n_d double [Sz] for siam-004/005/006 (Sz only for 006), "
         "T S_imp Tchi_imp double n_ph charge_displacement for holstein-002, "
+        "T S_imp Tchi_imp spin_dot for hund-002, "
         "Gamma_0 T S_imp Tchi_imp for pseudogap-002, "
         "Gamma T_over_Gamma Gamma_chi Gamma_S_over_T for siam-008, "
         "Delta E_doublet_minus_E_singlet for sc-002, "

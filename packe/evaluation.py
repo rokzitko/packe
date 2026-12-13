@@ -161,7 +161,11 @@ def numerical_note(name, key, x, width):
     if name == "hund-002":
         if group == "local":
             return "Positive interorbital correlation probes Hund alignment, not an unscreened moment."
-        return "Use the paired-shell mean. Retention and parity spread limit the second screening scale."
+        if x < 1e-7:
+            return "Parity cancellation and mesh shifts obscure the residual. Do not fit a cold slope."
+        if x <= 1e-5:
+            return "All four series show a second screening stage. Its precise scale is uncertain."
+        return "Use the paired-shell mean. The intermediate spin-1/2 crossover is not a fixed point."
     if name == "holstein-002":
         if x > 0.1:
             return "Hot shell: retention and shell position matter more than the phonon cutoff."

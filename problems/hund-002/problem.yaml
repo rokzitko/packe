@@ -1,0 +1,14 @@
+id: hund-002
+revision: 1
+title: Two-stage screening of two Hund-coupled Anderson orbitals
+model: hund-flat-2ch/v1
+energy_unit: D
+parameters:
+  D: 1
+  U: 0.1
+  J_H: 0.035
+  Gamma: [0.022, 0.006]
+  temperature_indices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+source:
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693

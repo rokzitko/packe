@@ -46,6 +46,7 @@ Choose a new directory for each build.
 | [siam-008](problems/siam-008/) | 1 | Wide-band Anderson scaling sequence | Susceptibility and entropy slope against the Bethe ansatz |
 | [kondo-005](problems/kondo-005/) | 1 | Overscreened spin 1/2, full density matrix | Real-frequency scattering and complex T-matrix at fixed resolution |
 | [sc-002](problems/sc-002/) | 1 | Symmetric Anderson impurity in a finite-gap BCS band | Subgap excitation and singlet–doublet transition |
+| [hund-002](problems/hund-002/) | 1 | Two Hund-coupled Anderson orbitals with unequal widths | Two-stage screening and interorbital spin correlation |
 
 Entries are candidates for scientific review. The equilibrium
 finite-bath entries [siam-001](problems/siam-001/), [hund-001](problems/hund-001/)
