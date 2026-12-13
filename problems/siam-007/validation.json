@@ -1,0 +1,38 @@
+{
+  "id": "siam-007",
+  "revision": 1,
+  "problem_sha256": "98f19022d3e820b3e5365d1f35e84ee61bcf2d50855e07e0796f47ff321d6fb2",
+  "reference_sha256": "9bac5fd0e0206c47c40554df82dd3baa9e912f2b3fa700cb006d77ef625f27bb",
+  "datasets_reproduced": 21,
+  "solver_atol": 1e-12,
+  "grid_atol": 1e-13,
+  "nrg": {
+    "versions": {
+      "nrginit++": "nrginit++ 2026.12",
+      "nrg": "nrg 2026.12"
+    },
+    "platform": "Darwin arm64",
+    "input_sha256": {
+      "param": "ef2fc37a4a89251ab6e7df5c1aa2ef88847beb67dba1beeac35636a40be6dcb0",
+      "theta.dat": "ad1d34e4d341cc6a4c4afadc494bd5c4b2fec64b899171d87e997ffee08a228d",
+      "xi.dat": "fa7818ba9aef908cd5e9d99bfc6993b3332b9e50aefaccc28c37cfa4e808d592",
+      "zeta.dat": "52f96c26a39ed25108a6db43d6e11c6051eba8a498a5baab1891adfa7ac7c262"
+    },
+    "states": 64,
+    "energy_offset_added": 0,
+    "frequencies_per_spin": 32,
+    "max_abs_error": {
+      "levels/energy": 5.551115123125783e-16,
+      "thermo/E": 4.440892098500626e-16,
+      "thermo/F": 0.0,
+      "thermo/S": 2.6645352591003757e-15,
+      "thermo/C": 3.885780586188048e-16,
+      "local/n_d": 0.0,
+      "local/n_up": 5.551115123125783e-16,
+      "local/n_down": 4.996003610813204e-16,
+      "local/double": 2.220446049250313e-16,
+      "green/up": 3.4604702881568734e-15,
+      "green/down": 4.4720942425774986e-15
+    }
+  }
+}

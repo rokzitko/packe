@@ -11,7 +11,7 @@ from hashlib import sha256
 
 import numpy as np
 
-from . import atom, holstein, quench, soc, ssh, thermo
+from . import atom, holstein, quench, soc, ssh, thermo, wilson
 from .hund import Dimer
 from .reference import GRID_ATOL, SOLVER_ATOL, max_error
 
@@ -49,6 +49,13 @@ def _inputs(model, *, gate=None):
         return _soc_inputs(model)
     if isinstance(model, atom.Hubbard):
         theta, onsite, hopping = 0, (0, 0), 0
+    elif isinstance(model, wilson.Wilson):
+        # First Lanczos norm of the positive and negative midpoint representatives.
+        q = 1 / float(model.Lambda)
+        x = q ** np.arange(128)
+        moment = (1 - q) * np.dot(x, ((1 + q) * x / 2) ** 2)
+        hopping = math.sqrt(moment / -math.expm1(3 * len(x) * math.log(q)))
+        theta, onsite = 2 * float(model.Gamma), (0, 0)
     else:
         theta, onsite, hopping = chain(model)
     operators, local = _star_observables(model)
@@ -210,7 +217,7 @@ def _star_equilibrium(model, reference, directory):
         raise ValueError("NRG did not finish")
     # Both bath onsite terms in NRG are zeta_j (n_j - 1). The star uses E_j n_j.
     atomic = isinstance(model, atom.Hubbard)
-    shift = 0 if atomic else sum(map(float, model.E))
+    shift = sum(map(float, getattr(model, "E", ())))
     if atomic:
         # Two inert auxiliary orbitals, including every spin and charge sector.
         expected = defaultdict(list)
@@ -262,7 +269,7 @@ def compare(model, reference, directory):
         **(
             {"spectator_degeneracy": 16}
             if isinstance(model, atom.Hubbard)
-            else {"energy_offset_added": sum(map(float, model.E))}
+            else {"energy_offset_added": sum(map(float, getattr(model, "E", ())))}
         ),
         "frequencies_per_spin": model.n_iw,
         "max_abs_error": errors,

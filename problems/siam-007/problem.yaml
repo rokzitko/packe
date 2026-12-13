@@ -1,0 +1,21 @@
+id: siam-007
+revision: 1
+title: Interacting Anderson impurity on a two-site Wilson bath
+model: siam-wilson-2/v1
+energy_unit: D
+parameters:
+  D: 1
+  epsilon_d: -0.035
+  U: 0.1
+  Gamma: 0.01
+  h: 0.001
+  Lambda: 2
+  z: 1
+  discretization: arithmetic
+  bath_sites: 2
+  beta: 10
+  n_iw: 32
+source:
+  doi: 10.1103/RevModPhys.47.773
+  repository: rokzitko/nrgljubljana
+  commit: 498278e2185dcaab8cfe569d5ba7cc3093949693

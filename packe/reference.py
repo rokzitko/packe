@@ -16,7 +16,7 @@ import numpy as np
 import yaml
 from mpmath import mp
 
-from . import atom, flat, holstein, hund, junction, pseudogap, quench, siam, soc, ssh
+from . import atom, flat, holstein, hund, junction, pseudogap, quench, siam, soc, ssh, wilson
 
 if TYPE_CHECKING:
     from .chains import Chain
@@ -185,6 +185,7 @@ class Problem:
     model: (
         siam.Star
         | atom.Hubbard
+        | wilson.Wilson
         | hund.Dimer
         | junction.Junction
         | holstein.Atom
@@ -217,6 +218,7 @@ def load_problem(directory):
     continuum = {
         "siam-flat-symmetric/v1": FlatBand,
         "siam-flat-local/v1": chains.Anderson,
+        "siam-wilson-2/v1": wilson.Wilson,
         "kondo-flat-2ch/v1": TwoChannelKondo,
         "kondo-flat-1ch/v1": chains.Exchange,
         "resonant-level-pseudogap/v1": Pseudogap,
@@ -254,7 +256,7 @@ def load_problem(directory):
 
 
 def _unit(key, model):
-    unit = "D" if isinstance(model, (Pseudogap, ssh.SSH, Dynamics)) else "E_star"
+    unit = "D" if isinstance(model, (Pseudogap, ssh.SSH, Dynamics, wilson.Wilson)) else "E_star"
     energies = (
         "levels/energy",
         "levels/gap",
@@ -269,6 +271,7 @@ def _unit(key, model):
         "self_energy/down",
         "self_energy/static",
         "bath/first",
+        "bath/hopping",
         "spectral/Gamma",
         "poles/offset",
         "resolved/eta",
@@ -308,6 +311,8 @@ def _unit(key, model):
 
 
 def _solver(model):
+    if isinstance(model, wilson.Wilson):
+        return wilson
     if isinstance(model, atom.Hubbard):
         return atom
     if isinstance(model, Dynamics) and model.free:
@@ -417,6 +422,8 @@ def _identity(problem):
     method = "full ED (star basis)"
     if isinstance(problem.model, atom.Hubbard):
         method = "analytic (grand-canonical Hubbard atom)"
+    elif isinstance(problem.model, wilson.Wilson):
+        method = "two Wilson orbitals (exact bath rotation, full star ED)"
     elif isinstance(problem.model, junction.Junction):
         method = "analytic (superconducting atom)"
     elif isinstance(problem.model, holstein.Atom):
@@ -449,7 +456,7 @@ def generate(problem, destination):
         archive.attrs.update(_identity(problem))
         source = Path(_solver(problem.model).__file__)
         archive.attrs["solver_sha256"] = sha256(source.read_bytes()).hexdigest()
-        if isinstance(problem.model, quench.Gate):
+        if isinstance(problem.model, (quench.Gate, wilson.Wilson)):
             archive.attrs["star_solver_sha256"] = sha256(Path(siam.__file__).read_bytes()).hexdigest()
         archive.attrs["python"] = platform.python_version()
         archive.attrs["numpy"] = np.__version__
@@ -474,7 +481,10 @@ def verify(problem, path):
         for field in ("solver_sha256", "python", "numpy", "h5py", "mpmath", "mpmath_backend"):
             if not archive.attrs[field]:
                 raise ValueError(f"{path}: missing provenance: {field}")
-        if isinstance(problem.model, quench.Gate) and not archive.attrs["star_solver_sha256"]:
+        if (
+            isinstance(problem.model, (quench.Gate, wilson.Wilson))
+            and not archive.attrs["star_solver_sha256"]
+        ):
             raise ValueError(f"{path}: missing star solver provenance")
         calculated, _ = _evaluate(problem.model)
         keys = set()

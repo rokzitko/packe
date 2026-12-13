@@ -5,6 +5,18 @@ import numpy as np
 from packe import atom, reference
 
 
+class WilsonBath(unittest.TestCase):
+    def test_chain_resolvent(self):
+        p = reference.load_problem(reference.PROBLEMS / "siam-007")
+        d = reference.verify(p, p.directory / "reference.h5")
+        v, t = d["bath/hopping"]
+        self.assertAlmostEqual(t**2, 9 / 28)
+        bath = np.array([[0, t], [t, 0]])
+        z = 1j * d["green/omega"]
+        actual = np.linalg.inv(z[:, None, None] * np.eye(2) - bath)[:, 0, 0] * v**2
+        np.testing.assert_allclose(actual, d["green/Delta"], rtol=1e-14, atol=0)
+
+
 class AtomicLimits(unittest.TestCase):
     def test_self_energy_and_thermal_weights(self):
         for i in range(1, 4):
