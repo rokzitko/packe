@@ -22,6 +22,7 @@ from . import (
     nrg,
     pseudogap,
     quench,
+    review,
     siam,
     soc,
     spectra,
@@ -544,6 +545,11 @@ def main():
     assess.add_argument("--json", action="store_true", help="include pointwise sensitivity data")
     audit = commands.add_parser("audit", help="check the whole catalogue and saved evidence")
     audit.add_argument("--recompute", action="store_true", help="also repeat every offline reduction")
+    referee = commands.add_parser("review", help="prepare or validate a scientific review")
+    referee.add_argument("problem", choices=entries)
+    forms = referee.add_mutually_exclusive_group()
+    forms.add_argument("--template", type=Path, help="write a blank, revision-specific review")
+    forms.add_argument("--check", type=Path, help="validate a proposed review alongside recorded ones")
     build = commands.add_parser("generate", help="write a new HDF5 reference")
     build.add_argument("--output", type=Path, required=True, help="new file, never overwritten")
     build.add_argument(
@@ -602,18 +608,29 @@ def main():
         if args.command == "audit":
             for directory in entries.values():
                 problem = load_problem(directory)
-                result = evaluation.evaluate(problem)
+                result = review.assess(problem)
                 if args.recompute:
                     method = native_method(problem.model)
                     path = directory / "reference.h5"
                     data = method.verify(problem, path)[0] if method else verify(problem, path)
                     if (directory / "cthyb.json").exists():
                         cthyb.compare(problem, data, directory / "cthyb.json")
-                print(f"{problem.id} r{problem.revision}: {len(result['observables'])} observables")
+                status = "complete" if result["review_complete"] else "pending"
+                count = len(result["observables"])
+                print(f"{problem.id} r{problem.revision}: {count} observables, review {status}")
             return
         problem = load_problem(entries[args.problem])
+        if args.command == "review":
+            if args.template:
+                review.prepare(problem, args.template)
+                print(f"Wrote {args.template}")
+            else:
+                result = review.assess(problem, args.check)
+                for section in review.sections(result):
+                    print(f"{section['scope']}: {section['review']}")
+            return
         if args.command == "evaluate":
-            evaluation.display(evaluation.evaluate(problem), args.observable, args.json)
+            evaluation.display(review.assess(problem), args.observable, args.json)
             return
         if args.command == "generate":
             if args.output.exists():

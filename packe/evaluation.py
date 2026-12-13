@@ -323,13 +323,16 @@ def display(record, observable=None, as_json=False):
     if as_json:
         print(json.dumps({**record, "observables": observables}, indent=2, allow_nan=False))
         return
-    print(f"{record['id']} r{record['revision']} · {record['method']}")
+    status = "complete" if record["review_complete"] else "pending"
+    print(f"{record['id']} r{record['revision']} · {record['method']} · review {status}")
     for key, obs in observables.items():
         print(f"{key} [{obs['unit']}]")
         for section in obs["ranges"]:
             u = section["max_u"]
             precision = "" if u is None else f", max u={u:.4g}"
             tests = ", ".join(section["checks"])
+            if section["review"] != "pending":
+                tests += f" [review: {section['review']}]"
             print(
                 f"  {section['domain']}: {section['use']}{precision}. {section['note']} {tests}".rstrip()
             )

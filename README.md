@@ -358,3 +358,5 @@ python -m packe compare ssh-001 spin.dat --atol 1e-10
    source references and a machine-readable comparison report. Each correction to
    published data increments the entry revision and documents the affected results.
    Candidate entries require scientific review before release as recommended values.
+   The [review procedure](problems/REVIEW.md) records independent decisions
+   for individual observables and parameter ranges.
